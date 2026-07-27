@@ -1304,6 +1304,10 @@ class ObjectSegmentation(pl.LightningModule):
         point_feature_splits = pcd_features.decomposed_features
         point_embeddings = []
         teacher_embeddings = []
+        point_alignment_losses = []
+        max_points_per_object = int(
+            self.config.loss.get("clip_distillation_points_per_object", 128)
+        )
         for sample_features, sample_labels, sample_cache in zip(
             point_feature_splits,
             geometry_labels,
@@ -1314,23 +1318,42 @@ class ObjectSegmentation(pl.LightningModule):
                 object_mask = sample_labels == int(object_id)
                 if not object_mask.any():
                     continue
+                object_features = sample_features[object_mask]
+                if (
+                    max_points_per_object > 0
+                    and object_features.shape[0] > max_points_per_object
+                ):
+                    sample_indices = torch.linspace(
+                        0,
+                        object_features.shape[0] - 1,
+                        steps=max_points_per_object,
+                        device=object_features.device,
+                    ).long()
+                    object_features = object_features[sample_indices]
+                projected_points = self.interactive4d.project_points_to_clip(
+                    object_features
+                )
+                teacher = F.normalize(
+                    torch.as_tensor(
+                        cache_entry["feature"],
+                        dtype=sample_features.dtype,
+                        device=sample_features.device,
+                    ),
+                    dim=0,
+                )
+                point_alignment_losses.append(
+                    1.0 - (projected_points * teacher).sum(dim=-1).mean()
+                )
                 point_embeddings.append(
-                    self.interactive4d.project_points_to_clip(
-                        sample_features[object_mask].mean(dim=0, keepdim=True)
-                    )[0]
+                    F.normalize(projected_points.mean(dim=0), dim=0)
                 )
-                teacher = torch.as_tensor(
-                    cache_entry["feature"],
-                    dtype=sample_features.dtype,
-                    device=sample_features.device,
-                )
-                teacher_embeddings.append(F.normalize(teacher, dim=0))
+                teacher_embeddings.append(teacher)
 
         if not point_embeddings:
             return pcd_features.F.sum() * 0.0
         predicted = torch.stack(point_embeddings)
         teachers = torch.stack(teacher_embeddings)
-        cosine_loss = 1.0 - (predicted * teachers).sum(dim=-1).mean()
+        cosine_loss = torch.stack(point_alignment_losses).mean()
         if predicted.shape[0] <= 1:
             return cosine_loss
 

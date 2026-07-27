@@ -101,6 +101,7 @@ loss:
   text_alignment_coef: 0.0
   clip_distillation_coef: 1.0
   clip_distillation_temperature: 0.07
+  clip_distillation_points_per_object: 128
   clip_contrastive_weight: 0.25
 
 evaluation:
