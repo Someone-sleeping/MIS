@@ -34,6 +34,7 @@ class Interactive4D(nn.Module):
         sweep_size,
         text_encoder_backend="hash_ngram",
         text_encoder_model_name_or_path=None,
+        text_encoder_aligned_projection_path=None,
         freeze_text_encoder=False,
         text_encoder_vocab_size=8192,
         text_encoder_dim=256,
@@ -42,6 +43,9 @@ class Interactive4D(nn.Module):
         affinity_prior_scale=0.0,
         affinity_prior_threshold=0.5,
         decoder_residual_scale=1.0,
+        clip_embedding_dim=512,
+        text_affinity_scale=0.0,
+        text_affinity_threshold=0.2,
     ):
         super().__init__()
 
@@ -86,6 +90,8 @@ class Interactive4D(nn.Module):
 
         self.affinity_prior_scale = float(affinity_prior_scale)
         self.affinity_prior_threshold = float(affinity_prior_threshold)
+        self.text_affinity_scale = float(text_affinity_scale)
+        self.text_affinity_threshold = float(text_affinity_threshold)
         self.decoder_residual_scale = float(decoder_residual_scale)
         self.register_buffer("growsp_semantic_centroids", torch.empty(0, hidden_dim), persistent=False)
 
@@ -178,11 +184,17 @@ class Interactive4D(nn.Module):
             output_dim=hidden_dim,
             backend=text_encoder_backend,
             model_name_or_path=text_encoder_model_name_or_path,
+            aligned_projection_path=text_encoder_aligned_projection_path,
             freeze=freeze_text_encoder,
             vocab_size=text_encoder_vocab_size,
             embedding_dim=text_encoder_dim,
         )
         self.text_null_embedding = nn.Parameter(torch.zeros(hidden_dim))
+        self.point_clip_projection = nn.Sequential(
+            nn.Linear(hidden_dim, hidden_dim),
+            nn.ReLU(),
+            nn.Linear(hidden_dim, clip_embedding_dim),
+        )
 
     def forward_backbone(self, x, raw_coordinates=None, is_eval=False):
         device = x.device
@@ -361,14 +373,37 @@ class Interactive4D(nn.Module):
         return out
 
     def _build_interaction_affinity_prior(self, interactions_sample, sample_coords, sample_features):
-        if self.affinity_prior_scale <= 0:
+        if self.affinity_prior_scale <= 0 and self.text_affinity_scale <= 0:
             return None
 
-        object_prototypes = []
+        normalized_features = F.normalize(sample_features, dim=1)
+        normalized_clip_features = None
+        object_logits = []
         object_ids = sorted(int(obj_id) for obj_id in interactions_sample if int(obj_id) != 0)
         for obj_id in object_ids:
-            token_prototypes = []
+            token_logits = []
             for token in interactions_sample.get(str(obj_id), []):
+                if (
+                    token.get("type") == "text"
+                    and token.get("text")
+                    and self.text_affinity_scale > 0
+                    and self.text_encoder.has_aligned_clip_space
+                ):
+                    if normalized_clip_features is None:
+                        normalized_clip_features = self.project_points_to_clip(
+                            sample_features
+                        )
+                    text_features = self.encode_clip_texts(
+                        [token["text"]],
+                        device=sample_features.device,
+                    )
+                    similarities = normalized_clip_features @ text_features[0]
+                    token_logits.append(
+                        self.text_affinity_scale
+                        * (similarities - self.text_affinity_threshold)
+                    )
+                    continue
+
                 indices = token.get("indices", [])
                 if indices:
                     index_tensor = torch.as_tensor(indices, dtype=torch.long, device=sample_features.device)
@@ -382,19 +417,22 @@ class Interactive4D(nn.Module):
                     index_tensor = ((sample_coords - anchor) ** 2).sum(dim=1).argmin().view(1)
                 else:
                     continue
-                token_prototypes.append(sample_features[index_tensor].mean(dim=0))
-            if not token_prototypes:
+                prototype = F.normalize(
+                    sample_features[index_tensor].mean(dim=0),
+                    dim=0,
+                )
+                similarities = normalized_features @ prototype
+                token_logits.append(
+                    self.affinity_prior_scale
+                    * (similarities - self.affinity_prior_threshold)
+                )
+            if not token_logits:
                 return None
-            object_prototypes.append(torch.stack(token_prototypes).mean(dim=0))
+            object_logits.append(torch.stack(token_logits).mean(dim=0))
 
-        if not object_prototypes:
+        if not object_logits:
             return None
-        normalized_features = F.normalize(sample_features, dim=1)
-        normalized_prototypes = F.normalize(torch.stack(object_prototypes), dim=1)
-        similarities = normalized_features @ normalized_prototypes.T
-        foreground_logits = self.affinity_prior_scale * (
-            similarities - self.affinity_prior_threshold
-        )
+        foreground_logits = torch.stack(object_logits, dim=1)
         background_logits = torch.zeros(
             foreground_logits.shape[0],
             1,
@@ -434,6 +472,15 @@ class Interactive4D(nn.Module):
             (F.normalize(features, dim=1) @ centroids.T).argmax(dim=1)
             for features in pcd_features.decomposed_features
         ]
+
+    def project_points_to_clip(self, point_features):
+        return F.normalize(self.point_clip_projection(point_features), dim=-1)
+
+    def encode_clip_texts(self, texts, device=None):
+        return self.text_encoder.normalized_clip(
+            texts,
+            device=device,
+        )
 
     def _legacy_clicks_to_interactions(self, click_idx_sample, click_time_idx_sample):
         interactions = {}

@@ -52,6 +52,9 @@ class ObjectSegmentation(pl.LightningModule):
             sweep_size=self.config.data.datasets.sweep,
             text_encoder_backend=config.text_encoder.get("backend", "hash_ngram"),
             text_encoder_model_name_or_path=config.text_encoder.get("model_name_or_path", None),
+            text_encoder_aligned_projection_path=config.text_encoder.get(
+                "aligned_projection_path", None
+            ),
             freeze_text_encoder=config.text_encoder.get("freeze", False),
             text_encoder_vocab_size=config.text_encoder.get("vocab_size", 8192),
             text_encoder_dim=config.text_encoder.get("embedding_dim", 256),
@@ -60,6 +63,9 @@ class ObjectSegmentation(pl.LightningModule):
             affinity_prior_scale=config.model.get("affinity_prior_scale", 0.0),
             affinity_prior_threshold=config.model.get("affinity_prior_threshold", 0.5),
             decoder_residual_scale=config.model.get("decoder_residual_scale", 1.0),
+            clip_embedding_dim=config.model.get("clip_embedding_dim", 512),
+            text_affinity_scale=config.model.get("text_affinity_scale", 0.0),
+            text_affinity_threshold=config.model.get("text_affinity_threshold", 0.2),
         )
 
         self.dataset_type = self.config.general.dataset
@@ -83,6 +89,8 @@ class ObjectSegmentation(pl.LightningModule):
         }
         if self.config.loss.get("text_alignment_coef", 0.0) > 0:
             weight_dict["loss_text_alignment"] = self.config.loss.text_alignment_coef
+        if self.config.loss.get("clip_distillation_coef", 0.0) > 0:
+            weight_dict["loss_clip_distillation"] = self.config.loss.clip_distillation_coef
         if config.loss.aux:
             aux_weight_dict = {}
             for i in range(self.interactive4d.num_decoders):
@@ -297,6 +305,9 @@ class ObjectSegmentation(pl.LightningModule):
                 supervision=self.config.general.get("supervision", "supervised"),
                 geometry_pseudo=self.config.data.datasets.get("geometry_pseudo", {}),
                 frame_stride=self.config.data.datasets.get("train_frame_stride", 1),
+                clip_object_feature_dir=self.config.data.datasets.get(
+                    "clip_object_feature_dir", None
+                ),
             )
         if self.config.general.dataset == "semantickitti":
             self.validation_dataset = SemanticKittiDataset(
@@ -374,6 +385,11 @@ class ObjectSegmentation(pl.LightningModule):
         obj2label = [mapping[0] for mapping in target["obj2labels"]]
         batch_indicators = coords[:, 0]
         batch_size = batch_indicators.max() + 1
+        clip_object_features = self.remap_clip_object_features(
+            labels,
+            click_idx,
+            target.get("clip_object_features"),
+        )
 
         self.log("scene_size/number_of_points_training", data["number_of_points"], on_step=True)
         self.log("scene_size/number_of_voxels_training", data["number_of_voxels"], prog_bar=True, on_step=True)
@@ -389,6 +405,7 @@ class ObjectSegmentation(pl.LightningModule):
                 print(f"From Rank: {self.global_rank}, The corrupted scene is: '{data['scene_names'][idx]}'!")
                 return None
 
+        geometry_labels = [sample_labels.clone() for sample_labels in labels]
         data = ME.SparseTensor(coordinates=coords, features=feats, device=self.device)
         pcd_features, aux, coordinates, pos_encodings_pcd = self.interactive4d.forward_backbone(data, raw_coordinates=raw_coords)
 
@@ -441,6 +458,13 @@ class ObjectSegmentation(pl.LightningModule):
         text_alignment_loss = self.text_alignment_loss(outputs["backbone_features"], labels, obj2label)
         if text_alignment_loss is not None:
             loss_dict["loss_text_alignment"] = text_alignment_loss
+        clip_distillation_loss = self.clip_distillation_loss(
+            outputs["backbone_features"],
+            geometry_labels,
+            clip_object_features,
+        )
+        if clip_distillation_loss is not None:
+            loss_dict["loss_clip_distillation"] = clip_distillation_loss
         weight_dict = self.criterion.weight_dict
         losses = sum(loss_dict[k] * weight_dict[k] for k in loss_dict.keys() if k in weight_dict)
 
@@ -1230,6 +1254,98 @@ class ObjectSegmentation(pl.LightningModule):
                 current_num_iter += 1
 
             return click_idx, click_time_idx
+
+    def remap_clip_object_features(self, labels, click_idx, cached_features):
+        if not cached_features:
+            return None
+        remapped = []
+        for sample_idx, sample_labels in enumerate(labels):
+            sample_cache_list = cached_features[sample_idx]
+            sample_cache = (
+                sample_cache_list[0]
+                if sample_cache_list
+                else None
+            )
+            if not sample_cache:
+                remapped.append({})
+                continue
+
+            retained_ids = {int(value) for value in sample_labels.unique()}
+            retained_keys = [
+                key
+                for key in sorted(click_idx[sample_idx], key=int)
+                if key == "0" or int(key) in retained_ids
+            ]
+            id_mapping = {
+                old_key: str(new_id)
+                for new_id, old_key in enumerate(retained_keys)
+            }
+            remapped.append(
+                {
+                    id_mapping[old_key]: sample_cache[old_key]
+                    for old_key in retained_keys
+                    if old_key != "0" and old_key in sample_cache
+                }
+            )
+        return remapped
+
+    def clip_distillation_loss(
+        self,
+        pcd_features,
+        geometry_labels,
+        clip_object_features,
+    ):
+        if self.config.loss.get("clip_distillation_coef", 0.0) <= 0:
+            return None
+        if not clip_object_features:
+            return None
+
+        point_feature_splits = pcd_features.decomposed_features
+        point_embeddings = []
+        teacher_embeddings = []
+        for sample_features, sample_labels, sample_cache in zip(
+            point_feature_splits,
+            geometry_labels,
+            clip_object_features,
+        ):
+            sample_labels = sample_labels.to(sample_features.device)
+            for object_id, cache_entry in sample_cache.items():
+                object_mask = sample_labels == int(object_id)
+                if not object_mask.any():
+                    continue
+                point_embeddings.append(
+                    self.interactive4d.project_points_to_clip(
+                        sample_features[object_mask].mean(dim=0, keepdim=True)
+                    )[0]
+                )
+                teacher = torch.as_tensor(
+                    cache_entry["feature"],
+                    dtype=sample_features.dtype,
+                    device=sample_features.device,
+                )
+                teacher_embeddings.append(F.normalize(teacher, dim=0))
+
+        if not point_embeddings:
+            return pcd_features.F.sum() * 0.0
+        predicted = torch.stack(point_embeddings)
+        teachers = torch.stack(teacher_embeddings)
+        cosine_loss = 1.0 - (predicted * teachers).sum(dim=-1).mean()
+        if predicted.shape[0] <= 1:
+            return cosine_loss
+
+        temperature = float(
+            self.config.loss.get("clip_distillation_temperature", 0.07)
+        )
+        logits = predicted @ teachers.T / max(temperature, 1e-6)
+        targets = torch.arange(logits.shape[0], device=logits.device)
+        contrastive_loss = 0.5 * (
+            F.cross_entropy(logits, targets)
+            + F.cross_entropy(logits.T, targets)
+        )
+        contrastive_weight = float(
+            self.config.loss.get("clip_contrastive_weight", 0.25)
+        )
+        return cosine_loss + contrastive_weight * contrastive_loss
 
     def text_alignment_loss(self, pcd_features, labels, obj2label):
         if self.config.loss.get("text_alignment_coef", 0.0) <= 0:

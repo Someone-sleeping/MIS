@@ -1,0 +1,103 @@
+general:
+  dataset: semantickitti
+  supervision: geometry_pseudo
+  init_from_ckpt: saved/semantickitti-unsup-growsp-v2-20260727/last.ckpt
+  training_max_num_clicks: 5
+
+modes:
+  train:
+    general:
+      experiment_name: now-SemanticKITTI-unsupervised-clip-v3
+    trainer:
+      num_devices: 2
+  validate:
+    general:
+      experiment_name: now-SemanticKITTI-unsupervised-clip-v3-eval
+    trainer:
+      num_devices: 2
+
+logging:
+  use_wandb: true
+  entity: njucuimo
+  project_name: MIS-SemanticKITTI
+
+trainer:
+  num_devices: 2
+  num_nodes: 1
+  max_epochs: 3
+  check_val_every_n_epoch: 1
+  precision: 32
+  find_unused_parameters: true
+  checkpoint_every_n_epochs: 1
+  checkpoint_save_top_k: 1
+  limit_train_batches: null
+  limit_val_batches: null
+  num_sanity_val_steps: 0
+
+data:
+  datasets:
+    data_dir: datasets/jsons/
+    sweep: 1
+    center_coordinates: true
+    window_overlap: 0
+    train_frame_stride: 1
+    validation_frame_stride: 8
+    clip_object_feature_dir: data/SemanticKITTI/clip_object_features
+    geometry_pseudo:
+      num_rows: 64
+      num_cols: 2048
+      fov_up: 3.0
+      fov_down: -25.0
+      base_threshold: 0.35
+      range_threshold: 0.025
+      min_points: 30
+      max_objects: 32
+  dataloader:
+    num_workers: 8
+    batch_size: 1
+    test_batch_size: 1
+    voxel_size: 0.15
+
+optimizer:
+  lr: 0.0001
+
+model:
+  backbone_type: growsp_fpn18
+  freeze_backbone: true
+  growsp_backbone_ckpt: /home/magic/magic/cm/codex/GrowSP/ckpt/SemanticKITTI/baseline/ckpts/model_370_checkpoint.pth
+  growsp_classifier_ckpt: /home/magic/magic/cm/codex/GrowSP/ckpt/SemanticKITTI/baseline/ckpts/cls_370_checkpoint.pth
+  growsp_semantic_classes: 19
+  adapt_growsp_input: false
+  affinity_prior_scale: 8.0
+  affinity_prior_threshold: 0.5
+  decoder_residual_scale: 0.25
+  clip_embedding_dim: 512
+  text_affinity_scale: 20.0
+  text_affinity_threshold: 0.2
+
+interactions:
+  enabled: true
+  modes: [click, line, box, text]
+  max_box_points: 64
+  mode_dropout: 0.0
+  mode_sampling: balanced_single_or_unified
+  unified_probability: 0.25
+  fast_pseudo_prompt_sampling: true
+  refine_pseudo_with_growsp: true
+  pseudo_min_points: 20
+  pseudo_max_objects: 32
+
+text_encoder:
+  backend: hf_clip
+  model_name_or_path: pretrained/hf/openai_clip-vit-base-patch32-text
+  aligned_projection_path: pretrained/hf/openai_clip-vit-base-patch32/text_projection.pt
+  freeze: true
+
+loss:
+  text_alignment_coef: 0.0
+  clip_distillation_coef: 1.0
+  clip_distillation_temperature: 0.07
+  clip_contrastive_weight: 0.25
+
+evaluation:
+  parallel_prompt_rounds: true

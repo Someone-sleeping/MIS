@@ -22,6 +22,7 @@ class SemanticKittiDataset(Dataset):
         supervision="supervised",
         geometry_pseudo=None,
         frame_stride=1,
+        clip_object_feature_dir=None,
     ):
         super(SemanticKittiDataset, self).__init__()
 
@@ -32,6 +33,11 @@ class SemanticKittiDataset(Dataset):
         self.supervision = supervision
         self.geometry_pseudo = geometry_pseudo or {}
         self.frame_stride = max(1, int(frame_stride))
+        self.clip_object_feature_dir = (
+            Path(clip_object_feature_dir)
+            if clip_object_feature_dir
+            else None
+        )
         self.config = self._load_yaml("conf/semantic-kitti.yaml")
 
         if self.supervision == "geometry_pseudo" and sweep != 1:
@@ -106,6 +112,7 @@ class SemanticKittiDataset(Dataset):
         num_obj_in_scene = []
         obj2label_maps_list = []
         file_paths = []
+        clip_object_features_list = []
 
         # for debugging can specify idx = 1397 (for scene 1397)
         label2obj_map, obj2label_map, click_idx = {}, {}, {}
@@ -133,9 +140,13 @@ class SemanticKittiDataset(Dataset):
                 )
                 obj2label_maps_list.append(obj2label_map)
                 num_obj_in_scene.append(len(np.unique(labels)) - int(np.any(labels == 0)))
+                clip_object_features_list.append(
+                    self.load_clip_object_features(scan["filepath"])
+                )
             elif "test" in self.mode:
                 labels = np.zeros_like(features).astype(np.int64)
                 obj2label_maps_list.append({})
+                clip_object_features_list.append(None)
             else:
                 # Convert the panoptic labels into object labels
                 labels, obj2label_map, click_idx, label2obj_map = self.generate_object_labels(scan, label2obj_map, obj2label_map, click_idx)
@@ -143,6 +154,7 @@ class SemanticKittiDataset(Dataset):
                 unique_labels = np.unique(labels)
                 unique_labels = unique_labels[unique_labels != 0]
                 num_obj_in_scene.append(len(unique_labels))
+                clip_object_features_list.append(None)
 
             if self.drop_outliers:
                 # Create a boolean mask where labels are not 0
@@ -187,6 +199,33 @@ class SemanticKittiDataset(Dataset):
             "labels": labels,
             "click_idx": click_idx,
             "obj2label": obj2label_maps_list,
+            "clip_object_features": clip_object_features_list,
+        }
+
+    def load_clip_object_features(self, point_filepath):
+        if self.clip_object_feature_dir is None:
+            return None
+        point_path = Path(point_filepath)
+        sequence = point_path.parent.parent.name
+        cache_path = self.clip_object_feature_dir / sequence / f"{point_path.stem}.npz"
+        if not cache_path.exists():
+            raise FileNotFoundError(
+                f"Missing CLIP object feature cache: {cache_path}"
+            )
+        with np.load(cache_path) as cache:
+            object_ids = cache["object_ids"]
+            clip_features = cache["clip_features"].astype(np.float32)
+            visible_counts = cache["visible_counts"].astype(np.int64)
+        return {
+            str(int(object_id)): {
+                "feature": feature,
+                "visible_count": int(visible_count),
+            }
+            for object_id, feature, visible_count in zip(
+                object_ids,
+                clip_features,
+                visible_counts,
+            )
         }
 
     def generate_object_labels(self, scan, label2obj_map, obj2label_map, click_idx):

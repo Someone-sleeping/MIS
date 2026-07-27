@@ -16,13 +16,14 @@ class VoxelizeCollate:
 
     def __call__(self, batch):
 
-        (scene_names, coordinates, full_coordinates, features, labels, original_labels, inverse_maps, unique_maps, num_points, num_obj, sequences, click_idxs, obj2labels) = ([], [], [], [], [], [], [], [], [], [], [], [], [])
+        (scene_names, coordinates, full_coordinates, features, labels, original_labels, inverse_maps, unique_maps, num_points, num_obj, sequences, click_idxs, obj2labels, clip_object_features) = ([], [], [], [], [], [], [], [], [], [], [], [], [], [])
 
         for sample in batch:
             scene_names.append(sample["sequence"])
             full_coordinates.append(sample["features"][:, :3])
             click_idxs.append(sample["click_idx"])
             obj2labels.append(sample["obj2label"])
+            clip_object_features.append(sample.get("clip_object_features"))
             original_labels.append(sample["labels"])
             num_points.append(sample["num_points"])
             num_obj.append(sample["num_obj"])
@@ -35,7 +36,14 @@ class VoxelizeCollate:
             labels.append(sample_l)
 
         # Concatenate all lists
-        target = generate_target(labels, original_labels, inverse_maps, unique_maps, obj2labels)
+        target = generate_target(
+            labels,
+            original_labels,
+            inverse_maps,
+            unique_maps,
+            obj2labels,
+            clip_object_features,
+        )
         coordinates, features = ME.utils.sparse_collate(coordinates, features)
         raw_coordinates = features[:, :3]  # [original_x, original_y, original_z]
         if self.sweep_size == 1:
@@ -57,13 +65,21 @@ def voxelize(coordinates, features, labels, voxel_size):
     return sample_c, sample_f, sample_l, inverse_map, unique_map
 
 
-def generate_target(labels, original_labels, inverse_maps, unique_maps, obj2labels):
+def generate_target(
+    labels,
+    original_labels,
+    inverse_maps,
+    unique_maps,
+    obj2labels,
+    clip_object_features=None,
+):
     target = {}
     target["labels"] = labels
     target["labels_full"] = original_labels
     target["inverse_maps"] = inverse_maps
     target["unique_maps"] = unique_maps
     target["obj2labels"] = obj2labels
+    target["clip_object_features"] = clip_object_features
 
     return target
 
