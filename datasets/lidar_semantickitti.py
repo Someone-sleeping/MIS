@@ -2,6 +2,8 @@ import numpy as np
 import volumentations as V
 import yaml
 import json
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from torch.utils.data import Dataset
 from pathlib import Path
 from typing import Optional
@@ -17,6 +19,9 @@ class SemanticKittiDataset(Dataset):
         sweep: Optional[int] = 1,
         center_coordinates=True,
         window_overlap=0,
+        supervision="supervised",
+        geometry_pseudo=None,
+        frame_stride=1,
     ):
         super(SemanticKittiDataset, self).__init__()
 
@@ -24,7 +29,13 @@ class SemanticKittiDataset(Dataset):
         self.data_dir = data_dir
         self.sweep = sweep
         self.center_coordinates = center_coordinates
+        self.supervision = supervision
+        self.geometry_pseudo = geometry_pseudo or {}
+        self.frame_stride = max(1, int(frame_stride))
         self.config = self._load_yaml("conf/semantic-kitti.yaml")
+
+        if self.supervision == "geometry_pseudo" and sweep != 1:
+            raise ValueError("Geometry-pseudo SemanticKITTI training currently requires sweep=1.")
 
         if sweep > 1:
             self.drop_outliers = True
@@ -38,6 +49,9 @@ class SemanticKittiDataset(Dataset):
             raise FileNotFoundError(f"Database file not found at {database_file}")
         with open(database_file) as json_file:
             self.data = json.load(json_file)
+        if self.supervision == "geometry_pseudo":
+            for sample in self.data.values():
+                sample.pop("label_filepath", None)
 
         # reformulating in sweeps
         data = [[]]
@@ -53,6 +67,7 @@ class SemanticKittiDataset(Dataset):
         for i in range(len(data)):
             data[i] = list(self.chunks(data[i], sweep, overlap=window_overlap))
         self.data = [val for sublist in data for val in sublist]
+        self.data = self.data[:: self.frame_stride]
 
         # augmentations
         self.volume_augmentations = V.NoOp()
@@ -97,7 +112,8 @@ class SemanticKittiDataset(Dataset):
         for time, scan in enumerate(self.data[idx]):
             file_paths.append(scan["filepath"])
             points = np.fromfile(scan["filepath"], dtype=np.float32).reshape(-1, 4)
-            coordinates = points[:, :3]
+            sensor_coordinates = points[:, :3]
+            coordinates = sensor_coordinates.copy()
             # rotate and translate
             pose = np.array(scan["pose"]).T
             coordinates = coordinates @ pose[:3, :3] + pose[3, :3]
@@ -108,7 +124,16 @@ class SemanticKittiDataset(Dataset):
             features = np.hstack((time_array, features))  # (time, intensity)
 
             # labels
-            if "test" in self.mode:
+            if self.supervision == "geometry_pseudo":
+                labels, obj2label_map, click_idx, label2obj_map = self.generate_geometry_object_labels(
+                    sensor_coordinates,
+                    label2obj_map,
+                    obj2label_map,
+                    click_idx,
+                )
+                obj2label_maps_list.append(obj2label_map)
+                num_obj_in_scene.append(len(np.unique(labels)) - int(np.any(labels == 0)))
+            elif "test" in self.mode:
                 labels = np.zeros_like(features).astype(np.int64)
                 obj2label_maps_list.append({})
             else:
@@ -202,6 +227,87 @@ class SemanticKittiDataset(Dataset):
                     obj_labels[panoptic_labels == label] = int(current_obj_idx)
                     click_idx[str(current_obj_idx)] = []
                     current_obj_idx += 1
+
+        return obj_labels, obj2label_map, click_idx, label2obj_map
+
+    def generate_geometry_object_labels(self, coordinates, label2obj_map, obj2label_map, click_idx):
+        """Create pseudo objects from LiDAR geometry without loading semantic labels."""
+        if label2obj_map:
+            raise ValueError("Geometry pseudo labels do not support multi-sweep association.")
+
+        num_rows = int(self.geometry_pseudo.get("num_rows", 64))
+        num_cols = int(self.geometry_pseudo.get("num_cols", 2048))
+        fov_up = np.deg2rad(float(self.geometry_pseudo.get("fov_up", 3.0)))
+        fov_down = np.deg2rad(float(self.geometry_pseudo.get("fov_down", -25.0)))
+        base_threshold = float(self.geometry_pseudo.get("base_threshold", 0.35))
+        range_threshold = float(self.geometry_pseudo.get("range_threshold", 0.025))
+        min_points = int(self.geometry_pseudo.get("min_points", 30))
+        max_objects = int(self.geometry_pseudo.get("max_objects", 32))
+
+        ranges = np.linalg.norm(coordinates, axis=1)
+        valid = ranges > 1e-3
+        yaw = np.arctan2(coordinates[:, 1], coordinates[:, 0])
+        pitch = np.arcsin(np.clip(coordinates[:, 2] / np.maximum(ranges, 1e-3), -1.0, 1.0))
+        cols = np.floor(0.5 * (1.0 - yaw / np.pi) * num_cols).astype(np.int64) % num_cols
+        rows = np.floor((1.0 - (pitch - fov_down) / (fov_up - fov_down)) * num_rows).astype(np.int64)
+        valid &= (rows >= 0) & (rows < num_rows)
+
+        point_ids = np.flatnonzero(valid)
+        pixels = rows[valid] * num_cols + cols[valid]
+        order = np.lexsort((ranges[valid], pixels))
+        sorted_pixels = pixels[order]
+        keep = np.r_[True, sorted_pixels[1:] != sorted_pixels[:-1]]
+        projected_ids = point_ids[order[keep]]
+        projected_pixels = sorted_pixels[keep]
+
+        grid = np.full(num_rows * num_cols, -1, dtype=np.int64)
+        grid[projected_pixels] = np.arange(projected_ids.size, dtype=np.int64)
+        grid = grid.reshape(num_rows, num_cols)
+
+        edge_sources = []
+        edge_targets = []
+        for shifted in (np.roll(grid, -1, axis=1), np.pad(grid[1:], ((0, 1), (0, 0)), constant_values=-1)):
+            source = grid.reshape(-1)
+            target = shifted.reshape(-1)
+            pair_valid = (source >= 0) & (target >= 0)
+            source = source[pair_valid]
+            target = target[pair_valid]
+            source_points = coordinates[projected_ids[source]]
+            target_points = coordinates[projected_ids[target]]
+            distances = np.linalg.norm(source_points - target_points, axis=1)
+            local_ranges = np.minimum(ranges[projected_ids[source]], ranges[projected_ids[target]])
+            connected = distances <= base_threshold + range_threshold * local_ranges
+            edge_sources.append(source[connected])
+            edge_targets.append(target[connected])
+
+        if projected_ids.size == 0:
+            component_ids = np.zeros(0, dtype=np.int64)
+        else:
+            source = np.concatenate(edge_sources)
+            target = np.concatenate(edge_targets)
+            adjacency = coo_matrix(
+                (np.ones(source.size * 2, dtype=np.uint8), (np.r_[source, target], np.r_[target, source])),
+                shape=(projected_ids.size, projected_ids.size),
+            )
+            _, component_ids = connected_components(adjacency, directed=False)
+
+        pixel_components = np.full(num_rows * num_cols, -1, dtype=np.int64)
+        pixel_components[projected_pixels] = component_ids
+        raw_components = np.full(coordinates.shape[0], -1, dtype=np.int64)
+        raw_components[valid] = pixel_components[pixels]
+
+        component_values, component_sizes = np.unique(raw_components[raw_components >= 0], return_counts=True)
+        eligible = component_values[component_sizes >= min_points]
+        eligible_sizes = component_sizes[component_sizes >= min_points]
+        selected = eligible[np.argsort(eligible_sizes)[::-1][:max_objects]]
+
+        obj_labels = np.zeros(coordinates.shape[0], dtype=np.int64)
+        click_idx["0"] = []
+        for obj_id, component_id in enumerate(selected, start=1):
+            obj_labels[raw_components == component_id] = obj_id
+            obj2label_map[str(obj_id)] = 0
+            label2obj_map[int(component_id)] = obj_id
+            click_idx[str(obj_id)] = []
 
         return obj_labels, obj2label_map, click_idx, label2obj_map
 

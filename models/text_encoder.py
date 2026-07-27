@@ -86,6 +86,7 @@ class TextEncoder(nn.Module):
         self.backend = backend
         self.output_dim = output_dim
         self.freeze = freeze
+        self._frozen_feature_cache = {}
 
         if backend == "hf_clip":
             try:
@@ -110,18 +111,31 @@ class TextEncoder(nn.Module):
         else:
             raise ValueError(f"Unknown text encoder backend: {backend}")
 
+    def train(self, mode: bool = True):
+        super().train(mode)
+        if self.backend == "hf_clip" and self.freeze:
+            self.text_model.eval()
+        return self
+
     def forward(self, texts: Iterable[str], device: Optional[torch.device] = None) -> torch.Tensor:
         if self.backend == "hf_clip":
             text_list = list(texts)
             device = device or next(self.parameters()).device
-            encoded = self.tokenizer(text_list, padding=True, truncation=True, return_tensors="pt")
-            encoded = {key: value.to(device) for key, value in encoded.items()}
             if self.freeze:
-                with torch.no_grad():
-                    output = self.text_model(**encoded)
+                missing = list(dict.fromkeys(text for text in text_list if text not in self._frozen_feature_cache))
+                if missing:
+                    encoded = self.tokenizer(missing, padding=True, truncation=True, return_tensors="pt")
+                    encoded = {key: value.to(device) for key, value in encoded.items()}
+                    with torch.no_grad():
+                        pooled_missing = self.text_model(**encoded).pooler_output
+                    for text, feature in zip(missing, pooled_missing):
+                        self._frozen_feature_cache[text] = feature.detach()
+                pooled = torch.stack([self._frozen_feature_cache[text].to(device) for text in text_list])
             else:
+                encoded = self.tokenizer(text_list, padding=True, truncation=True, return_tensors="pt")
+                encoded = {key: value.to(device) for key, value in encoded.items()}
                 output = self.text_model(**encoded)
-            pooled = output.pooler_output
+                pooled = output.pooler_output
             return self.proj(pooled)
         return self.text_model(texts, device=device)
 

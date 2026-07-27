@@ -95,10 +95,10 @@ def configure_callbacks(cfg: DictConfig):
     return [
         ModelCheckpoint(
             verbose=True,
-            save_top_k=-1,
+            save_top_k=cfg.trainer.get("checkpoint_save_top_k", -1),
             save_last=True,
             dirpath=cfg.logging.save_dir,
-            every_n_epochs=1,
+            every_n_epochs=cfg.trainer.get("checkpoint_every_n_epochs", 1),
             filename="{epoch:02d}",
             save_on_train_epoch_end=True,
         ),
@@ -146,7 +146,7 @@ def validate(cfg: DictConfig):
         num_nodes=cfg.trainer.num_nodes,
         accelerator="gpu",
         check_val_every_n_epoch=cfg.trainer.check_val_every_n_epoch,
-        limit_val_batches=cfg.trainer.limit_train_batches,
+        limit_val_batches=cfg.trainer.limit_val_batches,
         strategy=strategy,
     )
     runner.validate(model, ckpt_path=cfg.general.ckpt_path)
@@ -159,13 +159,31 @@ def main():
 
     # Parse command-line arguments for overrides
     parser = argparse.ArgumentParser(description="Override config parameters.")
+    parser.add_argument(
+        "--config",
+        type=str,
+        default=None,
+        help="Optional experiment YAML merged on top of conf/config.yaml",
+    )
+    parser.add_argument(
+        "--set",
+        dest="dotlist_overrides",
+        action="append",
+        default=[],
+        help="OmegaConf dotlist override (repeatable), e.g. --set trainer.max_epochs=5",
+    )
     parser.add_argument("--debug", action="store_true", help="Enable debug mode")
     parser.add_argument("--validate", action="store_true", help="Run Evaluation mode")
     parser.add_argument("--voxel_size", type=float, help="Specify the voxel size")
     parser.add_argument("--num_sweeps", type=int, help="Specify the number of sweeps")
     parser.add_argument("--ckpt_path", type=str, help="Resume full Lightning training state from a checkpoint")
     parser.add_argument("--init_from_ckpt", type=str, help="Initialize model weights from a checkpoint without resuming optimizer state")
-    parser.add_argument("--supervision", type=str, choices=["supervised", "growsp_pseudo"], help="Training supervision source")
+    parser.add_argument(
+        "--supervision",
+        type=str,
+        choices=["supervised", "growsp_pseudo", "geometry_pseudo"],
+        help="Training supervision source",
+    )
     parser.add_argument("--growsp_backbone_ckpt", type=str, help="Optionally initialize matching backbone weights from a GrowSP model checkpoint")
     parser.add_argument("--growsp_pseudo_label_dir", type=str, help="Directory containing GrowSP pseudo label .npy files")
     parser.add_argument("--growsp_data_dir", type=str, help="Directory containing GrowSP prepared S3DIS .ply files")
@@ -173,11 +191,15 @@ def main():
 
     # Load configuration
     base_cfg = OmegaConf.load(os.path.join("conf", "config.yaml"))
+    if args.config is not None:
+        base_cfg = OmegaConf.merge(base_cfg, OmegaConf.load(args.config))
     if args.validate:
         base_cfg.general.mode = "validate"
     mode = base_cfg.general.mode
     mode_cfg = base_cfg.modes.get(mode, {})
     cfg = OmegaConf.merge(base_cfg, mode_cfg)
+    if args.dotlist_overrides:
+        cfg = OmegaConf.merge(cfg, OmegaConf.from_dotlist(args.dotlist_overrides))
     cfg.general.experiment_name = cfg.general.experiment_name.replace("now", datetime.now().strftime("%Y-%m-%d_%H%M%S"))
     cfg = OmegaConf.create(OmegaConf.to_container(cfg, resolve=True))
 

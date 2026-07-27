@@ -1,0 +1,825 @@
+{
+  "official_checkpoint": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/pretrained/interactive4d/interactive4d_sweep1.ckpt",
+    "bytes": 944877557,
+    "sha256": "86618b48f59257466f16b603317d9a42979e212fa2d8f3ba66b212ccc3161808"
+  },
+  "clip_config": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/pretrained/hf/openai_clip-vit-base-patch32-text/config.json",
+    "bytes": 624,
+    "sha256": "30fd051a150178ac5465c2d30fce505d931306301c9d6e5c87338cfacbeb2078"
+  },
+  "clip_weights": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/pretrained/hf/openai_clip-vit-base-patch32-text/pytorch_model.bin",
+    "bytes": 252727223,
+    "sha256": "31a10531e4683c8ddeb5aa700586f1ed6074d1db99e82f612250f8f035d0fb38"
+  },
+  "clip_tokenizer": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/pretrained/hf/openai_clip-vit-base-patch32-text/tokenizer.json",
+    "bytes": 2224119,
+    "sha256": "f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd"
+  },
+  "clip_vocab": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/pretrained/hf/openai_clip-vit-base-patch32-text/vocab.json",
+    "bytes": 862328,
+    "sha256": "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363"
+  },
+  "clip_merges": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/pretrained/hf/openai_clip-vit-base-patch32-text/merges.txt",
+    "bytes": 524619,
+    "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+  },
+  "growsp_checkpoint": {
+    "path": "/home/magic/magic/cm/codex/GrowSP/ckpt/S3DIS/ckpts/model_1270_checkpoint.pth",
+    "bytes": 34283225,
+    "sha256": "333cb4bc5b7a29ecd7b48f24e17d43431d44805ac8bfd555d931a81df13cc2f3"
+  },
+  "training_index": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/datasets/jsons/semantickitti_train_list.json",
+    "bytes": 14463287,
+    "sha256": "8ab3b44287abf049f9f9c4de958ffabf7b2e01d36d06a448c5b6bc19bb6c835f"
+  },
+  "validation_index": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/datasets/jsons/semantickitti_validation_list.json",
+    "bytes": 3078773,
+    "sha256": "e775b07916294bbb5c1976aba8a07654e8cbaf94a961559241e475c54952e36c"
+  },
+  "semantic_kitti_mapping": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/conf/semantic-kitti.yaml",
+    "bytes": 5272,
+    "sha256": "242568ea477927d8a3330c7222fedeb31a6609e8dee7ac0885ff748bb7c8acd4"
+  },
+  "supervised_experiment_config": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/conf/experiments/semantickitti_supervised_multi.yaml",
+    "bytes": 1189,
+    "sha256": "7bda923a231f8eeed100fdca9acf1116dee591a8edef57901449487531789780"
+  },
+  "unsupervised_experiment_config": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/conf/experiments/semantickitti_unsupervised_multi.yaml",
+    "bytes": 1453,
+    "sha256": "3e14bfc05cdbd3ecac4df27d4b7d0750f91ce2b8be07d67b6852d52a2aa4baae"
+  },
+  "common_baseline_config": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/conf/experiments/semantickitti_baseline.yaml",
+    "bytes": 730,
+    "sha256": "6dbbbc09ee54bda74e550f587a470060fbbfad403f355a7719aa5f1ab43692ee"
+  },
+  "serial_baseline_config": {
+    "path": "/home/magic/magic/cm/codex/Interactive4D/conf/experiments/semantickitti_baseline_serial.yaml",
+    "bytes": 769,
+    "sha256": "9ebba1301ec74c21c48e70b129725022318caace346afad935daea92c6b2edb9"
+  },
+  "semantickitti_data_root": {
+    "path": "/home/magic/magic/Datasets/semantickitti/dataset"
+  },
+  "split": {
+    "training_frames": 19130,
+    "training_sequences": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10
+    ],
+    "validation_frames": 4071,
+    "validation_sequences": [
+      8
+    ],
+    "overlap": 0,
+    "verified_nonempty_files": {
+      "training_points": 19130,
+      "training_labels": 19130,
+      "validation_points": 4071,
+      "validation_labels": 4071
+    }
+  },
+  "runtime_audits": {
+    "unsupervised_data": {
+      "path": "outputs/semantickitti/audit_unsupervised_data.json",
+      "result": {
+        "status": "passed",
+        "training_frames": 19130,
+        "retained_label_paths": 0,
+        "label_reads": 0,
+        "training_hparams_files": 5,
+        "training_metrics_files": 5,
+        "training_validation_metric_fields": [],
+        "training_validation_metric_records": 0,
+        "training_validation_log_markers": 0,
+        "audited_samples": [
+          {
+            "index": 0,
+            "points": 124668,
+            "quantized_points": 60185,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          },
+          {
+            "index": 2391,
+            "points": 126120,
+            "quantized_points": 54961,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          },
+          {
+            "index": 4782,
+            "points": 104600,
+            "quantized_points": 52985,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          },
+          {
+            "index": 7173,
+            "points": 123658,
+            "quantized_points": 50576,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          },
+          {
+            "index": 9564,
+            "points": 127181,
+            "quantized_points": 46222,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          },
+          {
+            "index": 11956,
+            "points": 124145,
+            "quantized_points": 46440,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          },
+          {
+            "index": 14347,
+            "points": 121720,
+            "quantized_points": 60371,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          },
+          {
+            "index": 16738,
+            "points": 124799,
+            "quantized_points": 57842,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          },
+          {
+            "index": 19129,
+            "points": 127770,
+            "quantized_points": 50473,
+            "pseudo_objects": 32,
+            "semantic_ids": [
+              0
+            ],
+            "initial_simulated_clicks": 32,
+            "click_source": "geometry_pseudo_error_centroid",
+            "initial_interaction_tokens_per_mode": {
+              "click": 32,
+              "line": 32,
+              "box": 32,
+              "text": 32
+            },
+            "text_prompt": "object"
+          }
+        ]
+      }
+    },
+    "interactions": {
+      "path": "outputs/semantickitti/audit_interactions.json",
+      "result": {
+        "status": "passed",
+        "rounds": 2,
+        "tokens_per_mode": {
+          "click": 2,
+          "line": 2,
+          "box": 2,
+          "text": 2
+        },
+        "full_evaluation_rounds": 10,
+        "full_evaluation_tokens_per_mode": {
+          "click": 10,
+          "line": 10,
+          "box": 10,
+          "text": 10
+        },
+        "full_evaluation_unified_tokens_per_object": 40,
+        "initial_box_indices": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "correction_box_indices": [
+          1,
+          3
+        ],
+        "unsupervised_text": "object"
+      }
+    },
+    "text_encoder": {
+      "path": "outputs/semantickitti/audit_text_encoder.json",
+      "result": {
+        "status": "passed",
+        "backend": "hf_clip",
+        "model_path": "/home/magic/magic/cm/codex/Interactive4D/pretrained/hf/openai_clip-vit-base-patch32-text",
+        "phrases": [
+          "car",
+          "person",
+          "road",
+          "building",
+          "object",
+          "optimize the car segmentation",
+          "\u4f18\u5316\u6c7d\u8f66\u7c7b\u522b\u5206\u5272"
+        ],
+        "projected_shape": [
+          7,
+          128
+        ],
+        "clip_hidden_size": 512,
+        "all_finite": true,
+        "deterministic": true,
+        "minimum_pair_distance": 0.7800897359848022,
+        "maximum_off_diagonal_cosine": 0.6957299709320068,
+        "chinese_instruction_token_count": 24,
+        "frozen_text_tower_parameters": 63165952,
+        "trainable_text_tower_parameters": 0,
+        "trainable_projection_parameters": 65664,
+        "scope": "pipeline integrity only; semantic quality is measured by evaluation"
+      }
+    },
+    "evaluation_matrix": {
+      "path": "outputs/semantickitti/audit_evaluation_matrix.json",
+      "result": {
+        "status": "passed",
+        "experiments": [
+          {
+            "variant": "supervised",
+            "mode": "click",
+            "interaction_modes": [
+              "click"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "supervised",
+            "mode": "line",
+            "interaction_modes": [
+              "line"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "supervised",
+            "mode": "box",
+            "interaction_modes": [
+              "box"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "supervised",
+            "mode": "text",
+            "interaction_modes": [
+              "text"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "supervised",
+            "mode": "unified",
+            "interaction_modes": [
+              "click",
+              "line",
+              "box",
+              "text"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "unsupervised",
+            "mode": "click",
+            "interaction_modes": [
+              "click"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "unsupervised",
+            "mode": "line",
+            "interaction_modes": [
+              "line"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "unsupervised",
+            "mode": "box",
+            "interaction_modes": [
+              "box"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "unsupervised",
+            "mode": "text",
+            "interaction_modes": [
+              "text"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          },
+          {
+            "variant": "unsupervised",
+            "mode": "unified",
+            "interaction_modes": [
+              "click",
+              "line",
+              "box",
+              "text"
+            ],
+            "validation_frame_stride": 1,
+            "max_prompt_rounds": 10,
+            "limit_val_batches": null,
+            "parallel_prompt_rounds": true,
+            "remap_full_labels_after_quantization": true
+          }
+        ]
+      }
+    },
+    "full_label_remap": {
+      "path": "outputs/semantickitti/audit_full_label_remap.json",
+      "result": {
+        "status": "passed",
+        "quantized_ids": [
+          0,
+          1,
+          2
+        ],
+        "full_ids": [
+          0,
+          1,
+          2
+        ],
+        "removed_object_points_before_remap": 2,
+        "removed_object_points_after_remap": 0,
+        "compacted_click_ids": [
+          0,
+          1,
+          2
+        ],
+        "compacted_obj2label": {
+          "1": 20,
+          "2": 30
+        },
+        "real_frame": {
+          "dataset_index": 1622,
+          "scan": "/home/magic/magic/cm/codex/Interactive4D/data/SemanticKITTI/sequences/08/velodyne/001622.bin",
+          "points": 124975,
+          "quantized_points": 68840,
+          "lost_object_ids_before_remap": [
+            2
+          ],
+          "lost_object_points_before_remap": 1,
+          "quantized_ids_after_remap": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "full_ids_after_remap": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "click_ids_after_remap": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "prompt_round_object_count_after_remap": 12,
+          "semantic_objects_after_remap": 12
+        }
+      }
+    }
+  },
+  "pipeline_health": {
+    "path": "outputs/semantickitti/progress.json",
+    "result": {
+      "collected_at": "2026-07-22T21:29:01.420821+08:00",
+      "healthy": true,
+      "unhealthy_reasons": [],
+      "tmux_sessions": [
+        "sk_collect",
+        "sk_watchdog"
+      ],
+      "active_pipeline_sessions": [],
+      "tmux_error": null,
+      "gpus": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 3090 Ti",
+          "memory_used_mib": 6,
+          "memory_total_mib": 24564,
+          "utilization_percent": 0,
+          "temperature_c": 56
+        },
+        {
+          "index": 1,
+          "name": "NVIDIA GeForce RTX 3090 Ti",
+          "memory_used_mib": 6,
+          "memory_total_mib": 24564,
+          "utilization_percent": 0,
+          "temperature_c": 52
+        }
+      ],
+      "gpu_error": null,
+      "disk": {
+        "total_bytes": 31498540183552,
+        "used_bytes": 28523344629760,
+        "free_bytes": 1665142566912,
+        "used_percent": 90.55449701333906,
+        "minimum_free_bytes": 107374182400
+      },
+      "training": {
+        "supervised": {
+          "session": "sk_gpu0_pipeline",
+          "session_running": false,
+          "training_complete": true,
+          "log_path": "outputs/semantickitti/supervised_train.log",
+          "log_bytes": 210943084,
+          "log_modified_at": "2026-07-20T16:00:12.497577+08:00",
+          "log_stale_seconds": 192523.55142998695,
+          "progress": {
+            "epoch": 29,
+            "percent": 100,
+            "step_in_epoch": 19130,
+            "steps_per_epoch": 19130
+          },
+          "fatal_pattern_counts": {
+            "Traceback": 0,
+            "CUDA out of memory": 0,
+            "RuntimeError": 0,
+            "loss=nan": 0,
+            "Loss is nan": 0,
+            "Loss is inf": 0,
+            "No space left on device": 0,
+            "FileNotFoundError": 0,
+            "DataLoader worker (pid(s)": 0,
+            "Segmentation fault": 0,
+            "Bus error": 0,
+            "illegal memory access": 0,
+            "CUDNN_STATUS": 0,
+            "KeyboardInterrupt": 0
+          },
+          "checkpoints": [
+            {
+              "name": "epoch=29.ckpt",
+              "bytes": 726371076,
+              "modified_at": "2026-07-20T16:00:04.521635+08:00"
+            },
+            {
+              "name": "last.ckpt",
+              "bytes": 726371076,
+              "modified_at": "2026-07-20T16:00:06.009624+08:00"
+            }
+          ],
+          "healthy": true,
+          "unhealthy_reasons": []
+        },
+        "unsupervised": {
+          "session": "sk_unsup",
+          "session_running": false,
+          "training_complete": true,
+          "log_path": "outputs/semantickitti/unsupervised_train.log",
+          "log_bytes": 210100891,
+          "log_modified_at": "2026-07-21T16:06:24.852310+08:00",
+          "log_stale_seconds": 105751.19669628143,
+          "progress": {
+            "epoch": 29,
+            "percent": 100,
+            "step_in_epoch": 19130,
+            "steps_per_epoch": 19130
+          },
+          "fatal_pattern_counts": {
+            "Traceback": 0,
+            "CUDA out of memory": 0,
+            "RuntimeError": 0,
+            "loss=nan": 0,
+            "Loss is nan": 0,
+            "Loss is inf": 0,
+            "No space left on device": 0,
+            "FileNotFoundError": 0,
+            "DataLoader worker (pid(s)": 0,
+            "Segmentation fault": 0,
+            "Bus error": 0,
+            "illegal memory access": 0,
+            "CUDNN_STATUS": 0,
+            "KeyboardInterrupt": 0
+          },
+          "checkpoints": [
+            {
+              "name": "epoch=29.ckpt",
+              "bytes": 726371140,
+              "modified_at": "2026-07-21T16:06:15.612376+08:00"
+            },
+            {
+              "name": "last.ckpt",
+              "bytes": 726371140,
+              "modified_at": "2026-07-21T16:06:17.032366+08:00"
+            }
+          ],
+          "healthy": true,
+          "unhealthy_reasons": []
+        }
+      },
+      "evaluation": {
+        "trained_model_evaluations_with_metrics": [
+          "supervised-click",
+          "supervised-line",
+          "supervised-box",
+          "supervised-text",
+          "supervised-unified",
+          "unsupervised-click",
+          "unsupervised-line",
+          "unsupervised-box",
+          "unsupervised-text",
+          "unsupervised-unified"
+        ],
+        "trained_model_evaluation_progress": {
+          "supervised-click": {
+            "path": "saved/2026-07-20_160021-SemanticKITTI-supervised-click-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "supervised-line": {
+            "path": "saved/2026-07-20_180034-SemanticKITTI-supervised-line-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "supervised-box": {
+            "path": "saved/2026-07-20_195726-SemanticKITTI-supervised-box-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "supervised-text": {
+            "path": "saved/2026-07-20_221628-SemanticKITTI-supervised-text-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "supervised-unified": {
+            "path": "saved/2026-07-21_002020-SemanticKITTI-supervised-unified-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "unsupervised-click": {
+            "path": "saved/2026-07-21_160647-SemanticKITTI-unsupervised-click-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "unsupervised-line": {
+            "path": "saved/2026-07-21_181415-SemanticKITTI-unsupervised-line-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "unsupervised-box": {
+            "path": "saved/2026-07-21_201914-SemanticKITTI-unsupervised-box-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "unsupervised-text": {
+            "path": "saved/2026-07-21_224600-SemanticKITTI-unsupervised-text-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          },
+          "unsupervised-unified": {
+            "path": "saved/2026-07-22_005329-SemanticKITTI-unsupervised-unified-eval/csv/version_0/metrics.csv",
+            "processed_frames": 4071,
+            "coverage": {
+              "scene_size/number_of_points_validation_step": 4071,
+              "validation/full_mIoU_sweep_0_step": 4071,
+              "validation/quantized_mIoU_step": 4071
+            },
+            "summary_metric_count": 15,
+            "complete": true
+          }
+        },
+        "completed_count": 10,
+        "expected_count": 10,
+        "completion_audit_status": null,
+        "final_results_present": false
+      }
+    }
+  }
+}

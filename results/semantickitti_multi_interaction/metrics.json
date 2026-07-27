@@ -1,0 +1,668 @@
+[
+  {
+    "variant": "official-click-released-object-serial",
+    "experiment_dir": "saved/SemanticKITTI-official-baseline-serial-full-run",
+    "checkpoint": null,
+    "prompt_protocol": "released-object-serial",
+    "interaction_modes": [
+      "click"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "average-clicks-per-object",
+    "text_scope": null,
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.7098599672317505,
+          "max": 0.9857734441757202
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.7013852000236511,
+          "max": 0.9799998998641968
+        }
+      }
+    },
+    "metrics_csv": "saved/SemanticKITTI-official-baseline-serial-full-run/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.7824348211288452,
+      "2": 0.8567211031913757,
+      "3": 0.877718985080719,
+      "4": 0.8900778889656067,
+      "5": 0.8983240723609924,
+      "6": 0.9045073986053467,
+      "7": 0.9096900820732117,
+      "8": 0.9138152003288269,
+      "9": 0.9171205163002014,
+      "10": 0.9197669625282288
+    },
+    "noc": {
+      "50": 1.0,
+      "65": 1.0078767538070679,
+      "80": 1.4332441091537476,
+      "85": 2.4829726219177246,
+      "90": 5.1333842277526855
+    }
+  },
+  {
+    "variant": "official-click-common-protocol",
+    "experiment_dir": "saved/SemanticKITTI-official-baseline-full-run",
+    "checkpoint": null,
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "click"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": null,
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.7307537794113159,
+          "max": 0.9866774678230286
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.7259282469749451,
+          "max": 0.9859752058982849
+        }
+      }
+    },
+    "metrics_csv": "saved/SemanticKITTI-official-baseline-full-run/csv/version_2/metrics.csv",
+    "iou": {
+      "1": 0.7823963761329651,
+      "2": 0.8516724109649658,
+      "3": 0.8786681294441223,
+      "4": 0.8937846422195435,
+      "5": 0.9040714502334595,
+      "6": 0.9114413261413574,
+      "7": 0.9171599745750427,
+      "8": 0.9217808246612549,
+      "9": 0.9256041646003723,
+      "10": 0.92889404296875
+    },
+    "noc": {
+      "50": 1.0002456903457642,
+      "65": 1.0528125762939453,
+      "80": 1.8224023580551147,
+      "85": 2.8609678745269775,
+      "90": 5.2878899574279785
+    }
+  },
+  {
+    "variant": "supervised-click",
+    "experiment_dir": "saved/2026-07-20_160021-SemanticKITTI-supervised-click-eval",
+    "checkpoint": "saved/SemanticKITTI-supervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "click"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": null,
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.6716885566711426,
+          "max": 0.978114902973175
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.6726507544517517,
+          "max": 0.9872758388519287
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-20_160021-SemanticKITTI-supervised-click-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.7675785422325134,
+      "2": 0.8284369111061096,
+      "3": 0.8522330522537231,
+      "4": 0.8663422465324402,
+      "5": 0.8760963082313538,
+      "6": 0.8833461403846741,
+      "7": 0.8884664177894592,
+      "8": 0.893284022808075,
+      "9": 0.8972431421279907,
+      "10": 0.9009007215499878
+    },
+    "noc": {
+      "50": 1.0009825229644775,
+      "65": 1.0921149253845215,
+      "80": 2.4291329383850098,
+      "85": 4.087693214416504,
+      "90": 7.026774883270264
+    }
+  },
+  {
+    "variant": "supervised-line",
+    "experiment_dir": "saved/2026-07-20_180034-SemanticKITTI-supervised-line-eval",
+    "checkpoint": "saved/SemanticKITTI-supervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "line"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": null,
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.7123209238052368,
+          "max": 0.974098265171051
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.7014071345329285,
+          "max": 0.9802393913269043
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-20_180034-SemanticKITTI-supervised-line-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.800606906414032,
+      "2": 0.8390593528747559,
+      "3": 0.8552473187446594,
+      "4": 0.8652753233909607,
+      "5": 0.8722158670425415,
+      "6": 0.8778374195098877,
+      "7": 0.8823214769363403,
+      "8": 0.8861587047576904,
+      "9": 0.8894703388214111,
+      "10": 0.8924540877342224
+    },
+    "noc": {
+      "50": 1.0,
+      "65": 1.0228445529937744,
+      "80": 2.1282241344451904,
+      "85": 4.0663228034973145,
+      "90": 7.364284038543701
+    }
+  },
+  {
+    "variant": "supervised-box",
+    "experiment_dir": "saved/2026-07-20_195726-SemanticKITTI-supervised-box-eval",
+    "checkpoint": "saved/SemanticKITTI-supervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "box"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": null,
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.7109823226928711,
+          "max": 0.9744990468025208
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.7082017064094543,
+          "max": 0.9705765247344971
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-20_195726-SemanticKITTI-supervised-box-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.7013824582099915,
+      "2": 0.8390922546386719,
+      "3": 0.8614466190338135,
+      "4": 0.8709598779678345,
+      "5": 0.8769245147705078,
+      "6": 0.8811430335044861,
+      "7": 0.8846413493156433,
+      "8": 0.8872791528701782,
+      "9": 0.8897767663002014,
+      "10": 0.8920804262161255
+    },
+    "noc": {
+      "50": 1.010562539100647,
+      "65": 1.290346384048462,
+      "80": 2.4355194568634033,
+      "85": 4.081552505493164,
+      "90": 7.333087921142578
+    }
+  },
+  {
+    "variant": "supervised-text",
+    "experiment_dir": "saved/2026-07-20_221628-SemanticKITTI-supervised-text-eval",
+    "checkpoint": "saved/SemanticKITTI-supervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "text"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": "grounded-class-text;class-aligned-supervised-training",
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.3554238975048065,
+          "max": 0.9384153485298157
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.3525538444519043,
+          "max": 0.9322090148925781
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-20_221628-SemanticKITTI-supervised-text-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.5614138841629028,
+      "2": 0.5894559621810913,
+      "3": 0.6069874167442322,
+      "4": 0.6222949028015137,
+      "5": 0.6321404576301575,
+      "6": 0.6395249366760254,
+      "7": 0.6456006765365601,
+      "8": 0.650521993637085,
+      "9": 0.6560121178627014,
+      "10": 0.6626777648925781
+    },
+    "noc": {
+      "50": 2.3886022567749023,
+      "65": 5.998771667480469,
+      "80": 9.013018608093262,
+      "85": 9.687054634094238,
+      "90": 9.971260070800781
+    }
+  },
+  {
+    "variant": "supervised-unified",
+    "experiment_dir": "saved/2026-07-21_002020-SemanticKITTI-supervised-unified-eval",
+    "checkpoint": "saved/SemanticKITTI-supervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "click",
+      "line",
+      "box",
+      "text"
+    ],
+    "tokens_per_anchor": 4,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": "grounded-class-text;class-aligned-supervised-training",
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.7766895294189453,
+          "max": 0.9833327531814575
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.763886034488678,
+          "max": 0.9846216440200806
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-21_002020-SemanticKITTI-supervised-unified-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.830733060836792,
+      "2": 0.8673834204673767,
+      "3": 0.8820018768310547,
+      "4": 0.8914273381233215,
+      "5": 0.8981183767318726,
+      "6": 0.9027963280677795,
+      "7": 0.9067044854164124,
+      "8": 0.9100789427757263,
+      "9": 0.9131423234939575,
+      "10": 0.915938138961792
+    },
+    "noc": {
+      "50": 1.0,
+      "65": 1.0009825229644775,
+      "80": 1.4807173013687134,
+      "85": 2.7010562419891357,
+      "90": 5.630803108215332
+    }
+  },
+  {
+    "variant": "unsupervised-click",
+    "experiment_dir": "saved/2026-07-21_160647-SemanticKITTI-unsupervised-click-eval",
+    "checkpoint": "saved/SemanticKITTI-unsupervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "click"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": null,
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.07995560765266418,
+          "max": 0.624476969242096
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.07096627354621887,
+          "max": 0.5985082387924194
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-21_160647-SemanticKITTI-unsupervised-click-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.17767156660556793,
+      "2": 0.20333266258239746,
+      "3": 0.22625838220119476,
+      "4": 0.24457530677318573,
+      "5": 0.2635493278503418,
+      "6": 0.28343379497528076,
+      "7": 0.30230024456977844,
+      "8": 0.3184817135334015,
+      "9": 0.33352339267730713,
+      "10": 0.3476691246032715
+    },
+    "noc": {
+      "50": 9.988700866699219,
+      "65": 10.0,
+      "80": 10.0,
+      "85": 10.0,
+      "90": 10.0
+    }
+  },
+  {
+    "variant": "unsupervised-line",
+    "experiment_dir": "saved/2026-07-21_181415-SemanticKITTI-unsupervised-line-eval",
+    "checkpoint": "saved/SemanticKITTI-unsupervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "line"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": null,
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.0912502110004425,
+          "max": 0.6615094542503357
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.09266521781682968,
+          "max": 0.6633803248405457
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-21_181415-SemanticKITTI-unsupervised-line-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.22881709039211273,
+      "2": 0.24120888113975525,
+      "3": 0.25955095887184143,
+      "4": 0.2750801742076874,
+      "5": 0.29144152998924255,
+      "6": 0.30850207805633545,
+      "7": 0.32334837317466736,
+      "8": 0.3349963426589966,
+      "9": 0.345249742269516,
+      "10": 0.3538984954357147
+    },
+    "noc": {
+      "50": 9.962908744812012,
+      "65": 9.999753952026367,
+      "80": 10.0,
+      "85": 10.0,
+      "90": 10.0
+    }
+  },
+  {
+    "variant": "unsupervised-box",
+    "experiment_dir": "saved/2026-07-21_201914-SemanticKITTI-unsupervised-box-eval",
+    "checkpoint": "saved/SemanticKITTI-unsupervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "box"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": null,
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.1732999086380005,
+          "max": 0.6753877401351929
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.1857864409685135,
+          "max": 0.6699333786964417
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-21_201914-SemanticKITTI-unsupervised-box-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.28237152099609375,
+      "2": 0.30910515785217285,
+      "3": 0.3271462619304657,
+      "4": 0.3451630771160126,
+      "5": 0.3637969195842743,
+      "6": 0.3839321732521057,
+      "7": 0.40197786688804626,
+      "8": 0.4166928827762604,
+      "9": 0.4282512664794922,
+      "10": 0.43877217173576355
+    },
+    "noc": {
+      "50": 9.415376663208008,
+      "65": 9.999262809753418,
+      "80": 10.0,
+      "85": 10.0,
+      "90": 10.0
+    }
+  },
+  {
+    "variant": "unsupervised-text",
+    "experiment_dir": "saved/2026-07-21_224600-SemanticKITTI-unsupervised-text-eval",
+    "checkpoint": "saved/SemanticKITTI-unsupervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "text"
+    ],
+    "tokens_per_anchor": 1,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": "grounded-class-text;zero-shot-from-generic-object-training",
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.011904515326023102,
+          "max": 0.2888410687446594
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.013371901586651802,
+          "max": 0.2771068513393402
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-21_224600-SemanticKITTI-unsupervised-text-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.05811545252799988,
+      "2": 0.06219391152262688,
+      "3": 0.06440939009189606,
+      "4": 0.06664024293422699,
+      "5": 0.07005152851343155,
+      "6": 0.07403305172920227,
+      "7": 0.07878963649272919,
+      "8": 0.08343081176280975,
+      "9": 0.08834696561098099,
+      "10": 0.09256898611783981
+    },
+    "noc": {
+      "50": 10.0,
+      "65": 10.0,
+      "80": 10.0,
+      "85": 10.0,
+      "90": 10.0
+    }
+  },
+  {
+    "variant": "unsupervised-unified",
+    "experiment_dir": "saved/2026-07-22_005329-SemanticKITTI-unsupervised-unified-eval",
+    "checkpoint": "saved/SemanticKITTI-unsupervised-multi-full-run/last.ckpt",
+    "prompt_protocol": "parallel-ranked-error-batch",
+    "interaction_modes": [
+      "click",
+      "line",
+      "box",
+      "text"
+    ],
+    "tokens_per_anchor": 4,
+    "round_unit": "ranked-error-batch-iteration",
+    "text_scope": "grounded-class-text;zero-shot-from-generic-object-training",
+    "validation_coverage": {
+      "expected_frames": 4071,
+      "processed_frames": 4071,
+      "per_frame_metric_counts": {
+        "scene_size/number_of_points_validation_step": 4071,
+        "validation/full_mIoU_sweep_0_step": 4071,
+        "validation/quantized_mIoU_step": 4071
+      },
+      "per_frame_metric_ranges": {
+        "scene_size/number_of_points_validation_step": {
+          "min": 92476.0,
+          "max": 128443.0
+        },
+        "validation/full_mIoU_sweep_0_step": {
+          "min": 0.17069125175476074,
+          "max": 0.723056972026825
+        },
+        "validation/quantized_mIoU_step": {
+          "min": 0.17197640240192413,
+          "max": 0.7010604739189148
+        }
+      }
+    },
+    "metrics_csv": "saved/2026-07-22_005329-SemanticKITTI-unsupervised-unified-eval/csv/version_0/metrics.csv",
+    "iou": {
+      "1": 0.29849645495414734,
+      "2": 0.31597575545310974,
+      "3": 0.33250853419303894,
+      "4": 0.34863990545272827,
+      "5": 0.3677222728729248,
+      "6": 0.3894304633140564,
+      "7": 0.4089091122150421,
+      "8": 0.42580923438072205,
+      "9": 0.43901655077934265,
+      "10": 0.4502594470977783
+    },
+    "noc": {
+      "50": 9.340210914611816,
+      "65": 9.99828052520752,
+      "80": 10.0,
+      "85": 10.0,
+      "90": 10.0
+    }
+  }
+]

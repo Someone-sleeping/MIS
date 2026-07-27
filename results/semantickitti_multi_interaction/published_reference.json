@@ -1,0 +1,17 @@
+{
+  "source": "https://ilya-fradlin.github.io/Interactive4D/static/interactive4d.pdf",
+  "table": "Table I, SemanticKITTI to SemanticKITTI, 3D multi-object Interactive4D",
+  "iou_percent": {
+    "1": 77.4,
+    "2": 84.9,
+    "3": 87.0,
+    "4": 88.3,
+    "5": 89.1,
+    "10": 91.2
+  },
+  "noc": {
+    "80": 2.53,
+    "85": 2.97,
+    "90": 3.62
+  }
+}

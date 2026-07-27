@@ -94,6 +94,7 @@ class ObjectSegmentation(pl.LightningModule):
         self.rank_error_strategy = config.general.rank_error_strategy
         self.initial_clicking_strategy = config.general.initial_clicking_strategy
         self.refinement_clicking_strategy = config.general.refinement_clicking_strategy
+        self.parallel_prompt_rounds = config.get("evaluation", {}).get("parallel_prompt_rounds", False)
 
         # Initiate the Training metrics
         self.log("mIoU_monitor", 0, sync_dist=True, logger=False)
@@ -224,6 +225,9 @@ class ObjectSegmentation(pl.LightningModule):
                 mode="train",
                 center_coordinates=self.config.data.datasets.center_coordinates,
                 window_overlap=self.config.data.datasets.window_overlap,
+                supervision=self.config.general.get("supervision", "supervised"),
+                geometry_pseudo=self.config.data.datasets.get("geometry_pseudo", {}),
+                frame_stride=self.config.data.datasets.get("train_frame_stride", 1),
             )
         if self.config.general.dataset == "semantickitti":
             self.validation_dataset = SemanticKittiDataset(
@@ -232,6 +236,7 @@ class ObjectSegmentation(pl.LightningModule):
                 mode="validation",
                 center_coordinates=self.config.data.datasets.center_coordinates,
                 window_overlap=self.config.data.datasets.window_overlap,
+                frame_stride=self.config.data.datasets.get("validation_frame_stride", 1),
             )
         elif "nuScenes" in self.config.general.dataset:
             self.validation_dataset = NuscenesDataset(
@@ -304,7 +309,9 @@ class ObjectSegmentation(pl.LightningModule):
         self.log("scene_size/number_of_voxels_training", data["number_of_voxels"], prog_bar=True, on_step=True)
 
         # Check if there is more than just the background in the scene (after quantization)
-        click_idx, obj2label, labels = self.verify_labels_post_quantization(labels, click_idx, obj2label, batch_size)
+        click_idx, obj2label, labels, _ = self.verify_labels_post_quantization(
+            labels, click_idx, obj2label, batch_size
+        )
         for idx in range(batch_size):
             if len(labels[idx].unique()) < 2:
                 # If there is only the background in the scene, skip the scene
@@ -390,7 +397,10 @@ class ObjectSegmentation(pl.LightningModule):
         data, target = batch
         scene_names, coords, raw_coords, full_raw_coords, feats = data["scene_names"], data["coordinates"], data["raw_coordinates"], data["full_coordinates"], data["features"]
         labels, labels_full = target["labels"], [torch.from_numpy(l).to(coords) for l in target["labels_full"]]
-        num_points_split, num_obj_split, click_idx, inverse_maps, unique_maps = data["num_points"], data["num_obj"], data["click_idx"], target["inverse_maps"], target["unique_maps"]
+        num_points_split = data["num_points"]
+        click_idx = data["click_idx"]
+        inverse_maps = target["inverse_maps"]
+        unique_maps = target["unique_maps"]
         batch_indicators, batch_size = coords[:, 0], coords[:, 0].max() + 1
 
         self.log("scene_size/number_of_points_validation", float(data["number_of_points"]), on_step=True, batch_size=batch_size)
@@ -399,11 +409,17 @@ class ObjectSegmentation(pl.LightningModule):
         error_cluster_dict = {}
 
         obj2label = [mapping[0] for mapping in target["obj2labels"]]
-        num_obj = [math.ceil(sum(obj_count) / self.config.data.datasets.sweep) for obj_count in num_obj_split]
         current_num_clicks = 0
 
         # Remove objects which are not in the scene (due to quantization)
-        click_idx, obj2label, labels = self.verify_labels_post_quantization(labels, click_idx, obj2label, batch_size)
+        click_idx, obj2label, labels, labels_full = self.verify_labels_post_quantization(
+            labels,
+            click_idx,
+            obj2label,
+            batch_size,
+            labels_full=labels_full,
+        )
+        num_obj = [sum(key != "0" for key in sample_clicks) for sample_clicks in click_idx]
         click_time_idx = copy.deepcopy(click_idx)
 
         # Check if there is more than just the background in the scene
@@ -582,7 +598,7 @@ class ObjectSegmentation(pl.LightningModule):
                         current_num_clicks,
                         objects_info=objects_info[idx],
                         current_click_idx=click_idx[idx],
-                        training=False,
+                        training=self.parallel_prompt_rounds,
                         error_cluster_dict=error_cluster_dict,
                         max_clicks_per_obj=self.config.general.max_clicks_per_obj,
                         rank_strategy=self.rank_error_strategy,
@@ -619,7 +635,7 @@ class ObjectSegmentation(pl.LightningModule):
                 self.log("validation/quantized_mIoU", general_miou, on_step=True, on_epoch=True, batch_size=batch_size, prog_bar=True)
                 self.validation_metric_logger.update(mIoU_quantized=general_miou)
 
-            if current_num_clicks == 0 or average_clicks_per_obj >= 10:
+            if self.parallel_prompt_rounds or current_num_clicks == 0 or average_clicks_per_obj >= 10:
                 new_clicks_num = num_obj[idx]
             else:
                 new_clicks_num = 1
@@ -910,7 +926,10 @@ class ObjectSegmentation(pl.LightningModule):
         batch_size = batch_indicators.max() + 1
         current_num_iter = 0
         error_cluster_dict = {}
-        num_forward_iters = random.randint(0, self.config.general.max_num_clicks - 1)
+        training_max_num_clicks = int(
+            self.config.general.get("training_max_num_clicks", self.config.general.max_num_clicks)
+        )
+        num_forward_iters = random.randint(0, max(1, training_max_num_clicks) - 1)
 
         with torch.no_grad():
             self.interactive4d.eval()
@@ -1062,76 +1081,105 @@ class ObjectSegmentation(pl.LightningModule):
         for obj_id, click_ids in sample_click_idx.items():
             tokens = []
             click_times = sample_click_time_idx.get(obj_id, [])
+            object_modes = set(modes)
+            mode_dropout = float(self.config.get("interactions", {}).get("mode_dropout", 0.0))
+            if self.training and mode_dropout > 0 and obj_id != "0":
+                object_modes = {mode for mode in object_modes if random.random() >= mode_dropout}
+                if not object_modes:
+                    object_modes = {random.choice(sorted(modes))}
 
-            if "click" in modes:
+            if "click" in object_modes:
                 for click_offset, click_id in enumerate(click_ids):
                     token_time = click_times[click_offset] if click_offset < len(click_times) else click_offset
                     tokens.append({"type": "click", "indices": [int(click_id)], "time": int(token_time)})
 
-            if obj_id != "0" and "line" in modes and len(click_ids) >= 2:
-                first_click, last_click = int(click_ids[0]), int(click_ids[-1])
-                token_time = max(click_times) if click_times else len(click_ids) - 1
-                tokens.append(
-                    {
-                        "type": "line",
-                        "indices": [first_click, last_click],
-                        "time": int(token_time),
-                    }
-                )
-
-            if obj_id != "0" and "box" in modes and len(click_ids) > 0:
-                obj_mask = sample_labels == int(obj_id)
-                obj_indices = torch.nonzero(obj_mask, as_tuple=False).flatten()
-                if obj_indices.numel() > 0:
-                    if obj_indices.numel() > max_box_points:
-                        selected = torch.linspace(0, obj_indices.numel() - 1, steps=max_box_points, device=obj_indices.device).long()
-                        obj_indices = obj_indices[selected]
-                    obj_coords = sample_raw_coords[obj_indices]
-                    extent = obj_coords.max(dim=0)[0] - obj_coords.min(dim=0)[0]
-                    anchor = obj_coords.mean(dim=0)
+            if obj_id != "0" and "line" in object_modes and len(click_ids) >= 1:
+                obj_indices = torch.nonzero(sample_labels == int(obj_id), as_tuple=False).flatten()
+                for click_offset, click_id in enumerate(click_ids):
+                    line_start = int(click_ids[click_offset - 1]) if click_offset > 0 else int(click_id)
+                    line_end = int(click_id)
+                    if click_offset == 0 and obj_indices.numel() > 1:
+                        distances = torch.linalg.vector_norm(
+                            sample_raw_coords[obj_indices] - sample_raw_coords[line_start], dim=1
+                        )
+                        line_end = int(obj_indices[distances.argmax()].item())
+                    token_time = click_times[click_offset] if click_offset < len(click_times) else click_offset
                     tokens.append(
                         {
-                            "type": "box",
-                            "indices": [int(i) for i in obj_indices.detach().cpu().tolist()],
-                            "anchor": [float(v) for v in anchor.detach().cpu().tolist()],
-                            "extent": [float(v) for v in extent.detach().cpu().tolist()],
-                            "time": int(max(click_times) if click_times else 0),
+                            "type": "line",
+                            "indices": [line_start, line_end],
+                            "time": int(token_time),
                         }
                     )
 
-            if obj_id != "0" and "text" in modes and len(click_ids) > 0:
-                class_name = self.get_interaction_class_name(sample_obj2label, obj_id)
+            if obj_id != "0" and "box" in object_modes and len(click_ids) > 0:
                 obj_mask = sample_labels == int(obj_id)
                 obj_indices = torch.nonzero(obj_mask, as_tuple=False).flatten()
                 if obj_indices.numel() > 0:
                     obj_coords = sample_raw_coords[obj_indices]
-                    anchor = obj_coords.mean(dim=0)
-                    extent = obj_coords.max(dim=0)[0] - obj_coords.min(dim=0)[0]
-                elif len(click_ids) > 0:
-                    click_coords = sample_raw_coords[torch.as_tensor(click_ids, dtype=torch.long, device=sample_raw_coords.device)]
-                    anchor = click_coords.mean(dim=0)
-                    extent = click_coords.max(dim=0)[0] - click_coords.min(dim=0)[0]
-                else:
-                    anchor = torch.zeros(3, device=sample_raw_coords.device)
-                    extent = torch.zeros(3, device=sample_raw_coords.device)
-                tokens.append(
-                    {
-                        "type": "text",
-                        "indices": [],
-                        "anchor": [float(v) for v in anchor.detach().cpu().tolist()],
-                        "extent": [float(v) for v in extent.detach().cpu().tolist()],
-                        "text": class_name,
-                        "text_hash": self.stable_text_hash(class_name),
-                        "time": int(max(click_times) if click_times else 0),
-                    }
-                )
+                    for click_offset, click_id in enumerate(click_ids):
+                        prompt_obj_coords = obj_coords
+                        if click_offset > 0 and obj_indices.numel() > 2:
+                            distances = torch.linalg.vector_norm(
+                                obj_coords - sample_raw_coords[int(click_id)], dim=1
+                            )
+                            local_count = min(
+                                obj_indices.numel(),
+                                max(2, int(math.ceil(0.2 * obj_indices.numel()))),
+                            )
+                            nearest = torch.topk(distances, k=local_count, largest=False).indices
+                            prompt_obj_coords = obj_coords[nearest]
+
+                        box_min = prompt_obj_coords.min(dim=0)[0]
+                        box_max = prompt_obj_coords.max(dim=0)[0]
+                        box_indices = torch.nonzero(
+                            ((sample_raw_coords >= box_min) & (sample_raw_coords <= box_max)).all(dim=1),
+                            as_tuple=False,
+                        ).flatten()
+                        if box_indices.numel() > max_box_points:
+                            selected = torch.linspace(
+                                0,
+                                box_indices.numel() - 1,
+                                steps=max_box_points,
+                                device=box_indices.device,
+                            ).long()
+                            box_indices = box_indices[selected]
+                        extent = box_max - box_min
+                        anchor = (box_min + box_max) / 2
+                        token_time = click_times[click_offset] if click_offset < len(click_times) else click_offset
+                        tokens.append(
+                            {
+                                "type": "box",
+                                "indices": [int(i) for i in box_indices.detach().cpu().tolist()],
+                                "anchor": [float(v) for v in anchor.detach().cpu().tolist()],
+                                "extent": [float(v) for v in extent.detach().cpu().tolist()],
+                                "time": int(token_time),
+                            }
+                        )
+
+            if obj_id != "0" and "text" in object_modes and len(click_ids) > 0:
+                class_name = self.get_interaction_class_name(sample_obj2label, obj_id)
+                for click_offset, click_id in enumerate(click_ids):
+                    anchor = sample_raw_coords[int(click_id)]
+                    token_time = click_times[click_offset] if click_offset < len(click_times) else click_offset
+                    tokens.append(
+                        {
+                            "type": "text",
+                            "indices": [],
+                            "anchor": [float(v) for v in anchor.detach().cpu().tolist()],
+                            "extent": [0.0, 0.0, 0.0],
+                            "text": class_name,
+                            "text_hash": self.stable_text_hash(class_name),
+                            "time": int(token_time),
+                        }
+                    )
 
             sample_interactions[obj_id] = tokens
 
         return sample_interactions
 
     def get_interaction_class_name(self, sample_obj2label, obj_id):
-        if self.config.general.get("supervision", "supervised") == "growsp_pseudo":
+        if self.training and self.config.general.get("supervision", "supervised") in {"growsp_pseudo", "geometry_pseudo"}:
             return "object"
         if sample_obj2label is None or obj_id not in sample_obj2label:
             return "object"
@@ -1148,32 +1196,47 @@ class ObjectSegmentation(pl.LightningModule):
     def stable_text_hash(text):
         return int(hashlib.md5(text.encode("utf-8")).hexdigest()[:8], 16)
 
-    def verify_labels_post_quantization(self, labels, click_idx, obj2label, batch_size):
-        """Remove objects which are not in the scene (due to quantization) and update the labels accordingly
-        This is done during training to ignore mistakes not caused by the model itself"""
+    def verify_labels_post_quantization(
+        self, labels, click_idx, obj2label, batch_size, labels_full=None
+    ):
+        """Drop quantization-lost objects and consistently compact every object-ID view."""
 
-        obj_to_remove = []
-        for i in range(batch_size):
-            unique_labels_after_qunatization = labels[i].unique()
-            unique_labels_after_qunatization = {int(label) for label in unique_labels_after_qunatization}
-            obj_to_remove.extend((i, key) for key in click_idx[i] if int(key) not in unique_labels_after_qunatization)
+        for i in range(int(batch_size)):
+            retained_ids = {
+                int(label) for label in labels[i].unique()
+            }
+            old_click_idx = click_idx[i]
+            old_obj2label = obj2label[i]
+            retained_keys = [
+                key
+                for key in sorted(old_click_idx, key=int)
+                if key == "0" or int(key) in retained_ids
+            ]
+            mapping = {
+                key: new_id for new_id, key in enumerate(retained_keys)
+            }
 
-        if obj_to_remove:
-            for i, key in obj_to_remove:
-                if key != "0":
-                    del click_idx[i][key]
-                    del obj2label[i][key]
+            click_idx[i] = {
+                str(mapping[key]): old_click_idx[key] for key in retained_keys
+            }
+            obj2label[i] = {
+                str(mapping[key]): old_obj2label[key]
+                for key in retained_keys
+                if key != "0" and key in old_obj2label
+            }
 
-            for i in range(batch_size):
-                mapping = {old_key: new_key for new_key, old_key in enumerate(sorted(click_idx[i].keys(), key=int))}
-                click_idx[i] = {str(j): click_idx[i][old_key] for j, old_key in enumerate(sorted(click_idx[i].keys(), key=int))}
-                obj2label[i] = {str(j): obj2label[i][old_key] for j, old_key in enumerate(sorted(obj2label[i].keys(), key=int), start=1)}
+            quantized_source = labels[i].clone()
+            labels[i].zero_()
+            for old_id, new_id in mapping.items():
+                labels[i][quantized_source == int(old_id)] = new_id
 
-                # Update the keys in labels[i] using the mapping dictionary
+            if labels_full is not None:
+                full_source = labels_full[i].clone()
+                labels_full[i].zero_()
                 for old_id, new_id in mapping.items():
-                    labels[i][labels[i] == int(old_id)] = new_id
+                    labels_full[i][full_source == int(old_id)] = new_id
 
-        return click_idx, obj2label, labels
+        return click_idx, obj2label, labels, labels_full
 
 
 class CustomAdamW(AdamW):

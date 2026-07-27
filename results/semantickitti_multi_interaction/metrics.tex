@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\caption{Interactive segmentation on SemanticKITTI sequence 08. IoU is reported in percent.}
+\label{tab:semantickitti_multi_interaction}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrrrrrrrrr}
+\toprule
+Variant & Protocol & IoU@1 & IoU@2 & IoU@3 & IoU@4 & IoU@5 & IoU@6 & IoU@7 & IoU@8 & IoU@9 & IoU@10 & NoC@50 & NoC@65 & NoC@80 & NoC@85 & NoC@90 \\
+\midrule
+official-click-released-object-serial & released-object-serial & 78.24 & 85.67 & 87.77 & 89.01 & 89.83 & 90.45 & 90.97 & 91.38 & 91.71 & 91.98 & 1.00 & 1.01 & 1.43 & 2.48 & 5.13 \\
+official-click-common-protocol & parallel-ranked-error-batch & 78.24 & 85.17 & 87.87 & 89.38 & 90.41 & 91.14 & 91.72 & 92.18 & 92.56 & 92.89 & 1.00 & 1.05 & 1.82 & 2.86 & 5.29 \\
+supervised-click & parallel-ranked-error-batch & 76.76 & 82.84 & 85.22 & 86.63 & 87.61 & 88.33 & 88.85 & 89.33 & 89.72 & 90.09 & 1.00 & 1.09 & 2.43 & 4.09 & 7.03 \\
+supervised-line & parallel-ranked-error-batch & 80.06 & 83.91 & 85.52 & 86.53 & 87.22 & 87.78 & 88.23 & 88.62 & 88.95 & 89.25 & 1.00 & 1.02 & 2.13 & 4.07 & 7.36 \\
+supervised-box & parallel-ranked-error-batch & 70.14 & 83.91 & 86.14 & 87.10 & 87.69 & 88.11 & 88.46 & 88.73 & 88.98 & 89.21 & 1.01 & 1.29 & 2.44 & 4.08 & 7.33 \\
+supervised-text & parallel-ranked-error-batch & 56.14 & 58.95 & 60.70 & 62.23 & 63.21 & 63.95 & 64.56 & 65.05 & 65.60 & 66.27 & 2.39 & 6.00 & 9.01 & 9.69 & 9.97 \\
+supervised-unified & parallel-ranked-error-batch & 83.07 & 86.74 & 88.20 & 89.14 & 89.81 & 90.28 & 90.67 & 91.01 & 91.31 & 91.59 & 1.00 & 1.00 & 1.48 & 2.70 & 5.63 \\
+unsupervised-click & parallel-ranked-error-batch & 17.77 & 20.33 & 22.63 & 24.46 & 26.35 & 28.34 & 30.23 & 31.85 & 33.35 & 34.77 & 9.99 & 10.00 & 10.00 & 10.00 & 10.00 \\
+unsupervised-line & parallel-ranked-error-batch & 22.88 & 24.12 & 25.96 & 27.51 & 29.14 & 30.85 & 32.33 & 33.50 & 34.52 & 35.39 & 9.96 & 10.00 & 10.00 & 10.00 & 10.00 \\
+unsupervised-box & parallel-ranked-error-batch & 28.24 & 30.91 & 32.71 & 34.52 & 36.38 & 38.39 & 40.20 & 41.67 & 42.83 & 43.88 & 9.42 & 10.00 & 10.00 & 10.00 & 10.00 \\
+unsupervised-text & parallel-ranked-error-batch & 5.81 & 6.22 & 6.44 & 6.66 & 7.01 & 7.40 & 7.88 & 8.34 & 8.83 & 9.26 & 10.00 & 10.00 & 10.00 & 10.00 & 10.00 \\
+unsupervised-unified & parallel-ranked-error-batch & 29.85 & 31.60 & 33.25 & 34.86 & 36.77 & 38.94 & 40.89 & 42.58 & 43.90 & 45.03 & 9.34 & 10.00 & 10.00 & 10.00 & 10.00 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

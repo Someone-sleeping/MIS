@@ -1,0 +1,502 @@
+{
+  "supervised": {
+    "metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv",
+    "metrics_csv_files": [
+      "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+    ],
+    "epochs": [
+      {
+        "epoch": 0,
+        "global_step": 19129,
+        "target_miou": 0.6924625635147095,
+        "loss": 1.5903292894363403,
+        "learning_rate": 1.3771016412482417e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 1,
+        "global_step": 38259,
+        "target_miou": 0.7869253158569336,
+        "loss": 0.9298868179321289,
+        "learning_rate": 3.0391343669128665e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 2,
+        "global_step": 57389,
+        "target_miou": 0.8028374314308167,
+        "loss": 0.8545013070106506,
+        "learning_rate": 5.586252087197492e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 3,
+        "global_step": 76519,
+        "target_miou": 0.804828941822052,
+        "loss": 0.8447192907333374,
+        "learning_rate": 8.729431545643839e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 4,
+        "global_step": 95649,
+        "target_miou": 0.7995082139968872,
+        "loss": 0.8696799874305725,
+        "learning_rate": 0.00012058319562743722,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 5,
+        "global_step": 114779,
+        "target_miou": 0.7916096448898315,
+        "loss": 0.9015128016471863,
+        "learning_rate": 0.00015187807966478604,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 6,
+        "global_step": 133909,
+        "target_miou": 0.7874560356140137,
+        "loss": 0.9021870493888855,
+        "learning_rate": 0.00017752875516371445,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 7,
+        "global_step": 153039,
+        "target_miou": 0.7855280637741089,
+        "loss": 0.8926803469657898,
+        "learning_rate": 0.00019418643584374673,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 8,
+        "global_step": 172169,
+        "target_miou": 0.7891986966133118,
+        "loss": 0.8610283732414246,
+        "learning_rate": 0.00019999992168822102,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 9,
+        "global_step": 191299,
+        "target_miou": 0.7929204702377319,
+        "loss": 0.8376635313034058,
+        "learning_rate": 0.00019888308709018236,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 10,
+        "global_step": 210429,
+        "target_miou": 0.7993942499160767,
+        "loss": 0.811149537563324,
+        "learning_rate": 0.00019556421078945342,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 11,
+        "global_step": 229559,
+        "target_miou": 0.802070140838623,
+        "loss": 0.7978926301002502,
+        "learning_rate": 0.00019011727464291804,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 12,
+        "global_step": 248689,
+        "target_miou": 0.8067048192024231,
+        "loss": 0.7688654661178589,
+        "learning_rate": 0.0001826635735843001,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 13,
+        "global_step": 267819,
+        "target_miou": 0.8132005333900452,
+        "loss": 0.7430137395858765,
+        "learning_rate": 0.00017331593114156563,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 14,
+        "global_step": 286949,
+        "target_miou": 0.8167590498924255,
+        "loss": 0.7222167253494263,
+        "learning_rate": 0.00016237969613498794,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 15,
+        "global_step": 306079,
+        "target_miou": 0.8210275769233704,
+        "loss": 0.7033666968345642,
+        "learning_rate": 0.00015005436964892743,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 16,
+        "global_step": 325209,
+        "target_miou": 0.8272705674171448,
+        "loss": 0.674380898475647,
+        "learning_rate": 0.0001365416357405295,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 17,
+        "global_step": 344339,
+        "target_miou": 0.8323447704315186,
+        "loss": 0.6519350409507751,
+        "learning_rate": 0.00012228289954300004,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 18,
+        "global_step": 363469,
+        "target_miou": 0.8366529941558838,
+        "loss": 0.6333299279212952,
+        "learning_rate": 0.00010752796617470132,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 19,
+        "global_step": 382599,
+        "target_miou": 0.8414846658706665,
+        "loss": 0.6105198264122009,
+        "learning_rate": 9.252742053339502e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 20,
+        "global_step": 401729,
+        "target_miou": 0.8450914621353149,
+        "loss": 0.5966321229934692,
+        "learning_rate": 7.77712684085719e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 21,
+        "global_step": 420859,
+        "target_miou": 0.8496968150138855,
+        "loss": 0.5748030543327332,
+        "learning_rate": 6.351012503189386e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 22,
+        "global_step": 439989,
+        "target_miou": 0.8534697890281677,
+        "loss": 0.5591254234313965,
+        "learning_rate": 5.006156424563965e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 23,
+        "global_step": 459119,
+        "target_miou": 0.857257604598999,
+        "loss": 0.5467502474784851,
+        "learning_rate": 3.766389801737424e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 24,
+        "global_step": 478249,
+        "target_miou": 0.8593475222587585,
+        "loss": 0.537509560585022,
+        "learning_rate": 2.6722106830693854e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 25,
+        "global_step": 497379,
+        "target_miou": 0.861240804195404,
+        "loss": 0.5265363454818726,
+        "learning_rate": 1.7412111111090477e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 26,
+        "global_step": 516509,
+        "target_miou": 0.8630591630935669,
+        "loss": 0.5208948254585266,
+        "learning_rate": 9.907266899242021e-06,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 27,
+        "global_step": 535639,
+        "target_miou": 0.8643191456794739,
+        "loss": 0.5146069526672363,
+        "learning_rate": 4.452726418338697e-06,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 28,
+        "global_step": 554769,
+        "target_miou": 0.8650012612342834,
+        "loss": 0.5114648938179016,
+        "learning_rate": 1.1258864323155206e-06,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      },
+      {
+        "epoch": 29,
+        "global_step": 573899,
+        "target_miou": 0.8649716973304749,
+        "loss": 0.5119409561157227,
+        "learning_rate": 7.999999999999999e-10,
+        "source_metrics_csv": "saved/SemanticKITTI-supervised-multi-full-run/csv/version_0/metrics.csv"
+      }
+    ]
+  },
+  "unsupervised": {
+    "metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv",
+    "metrics_csv_files": [
+      "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_0/metrics.csv",
+      "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_1/metrics.csv",
+      "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_2/metrics.csv",
+      "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_3/metrics.csv",
+      "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+    ],
+    "epochs": [
+      {
+        "epoch": 0,
+        "global_step": 19129,
+        "target_miou": 0.04855990409851074,
+        "loss": 7.574175834655762,
+        "learning_rate": 1.3771016412482417e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 1,
+        "global_step": 38259,
+        "target_miou": 0.2473115175962448,
+        "loss": 4.3489885330200195,
+        "learning_rate": 3.0391343669128665e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 2,
+        "global_step": 57389,
+        "target_miou": 0.41804587841033936,
+        "loss": 3.1618659496307373,
+        "learning_rate": 5.586252087197492e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 3,
+        "global_step": 76519,
+        "target_miou": 0.5015724301338196,
+        "loss": 2.6861348152160645,
+        "learning_rate": 8.729431545643839e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 4,
+        "global_step": 95649,
+        "target_miou": 0.5501037836074829,
+        "loss": 2.414055109024048,
+        "learning_rate": 0.00012058319562743722,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 5,
+        "global_step": 114779,
+        "target_miou": 0.5824793577194214,
+        "loss": 2.2215096950531006,
+        "learning_rate": 0.00015187807966478604,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 6,
+        "global_step": 133909,
+        "target_miou": 0.6068432331085205,
+        "loss": 2.082385778427124,
+        "learning_rate": 0.00017752875516371445,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 7,
+        "global_step": 153039,
+        "target_miou": 0.6260607242584229,
+        "loss": 1.9663357734680176,
+        "learning_rate": 0.00019418643584374673,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 8,
+        "global_step": 172169,
+        "target_miou": 0.6422222852706909,
+        "loss": 1.873169183731079,
+        "learning_rate": 0.00019999992168822102,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 9,
+        "global_step": 191299,
+        "target_miou": 0.6562137007713318,
+        "loss": 1.787593126296997,
+        "learning_rate": 0.00019888308709018236,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 10,
+        "global_step": 210429,
+        "target_miou": 0.6679457426071167,
+        "loss": 1.7205404043197632,
+        "learning_rate": 0.00019556421078945342,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 11,
+        "global_step": 229559,
+        "target_miou": 0.6781643033027649,
+        "loss": 1.6661615371704102,
+        "learning_rate": 0.00019011727464291804,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 12,
+        "global_step": 248689,
+        "target_miou": 0.6865266561508179,
+        "loss": 1.6181071996688843,
+        "learning_rate": 0.0001826635735843001,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 13,
+        "global_step": 267819,
+        "target_miou": 0.6937463879585266,
+        "loss": 1.5772806406021118,
+        "learning_rate": 0.00017331593114156563,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 14,
+        "global_step": 286949,
+        "target_miou": 0.7010586857795715,
+        "loss": 1.5327383279800415,
+        "learning_rate": 0.00016237969613498794,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 15,
+        "global_step": 306079,
+        "target_miou": 0.7076529264450073,
+        "loss": 1.4941693544387817,
+        "learning_rate": 0.00015005436964892743,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 16,
+        "global_step": 325209,
+        "target_miou": 0.7133670449256897,
+        "loss": 1.4526214599609375,
+        "learning_rate": 0.0001365416357405295,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 17,
+        "global_step": 344339,
+        "target_miou": 0.7197026014328003,
+        "loss": 1.4206498861312866,
+        "learning_rate": 0.00012228289954300004,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 18,
+        "global_step": 363469,
+        "target_miou": 0.7248839139938354,
+        "loss": 1.3928296566009521,
+        "learning_rate": 0.00010752796617470132,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 19,
+        "global_step": 382599,
+        "target_miou": 0.7295643091201782,
+        "loss": 1.3657269477844238,
+        "learning_rate": 9.252742053339502e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 20,
+        "global_step": 401729,
+        "target_miou": 0.7341899275779724,
+        "loss": 1.3399231433868408,
+        "learning_rate": 7.77712684085719e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 21,
+        "global_step": 420859,
+        "target_miou": 0.7390387058258057,
+        "loss": 1.3157262802124023,
+        "learning_rate": 6.351012503189386e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 22,
+        "global_step": 439989,
+        "target_miou": 0.7428250312805176,
+        "loss": 1.296762466430664,
+        "learning_rate": 5.006156424563965e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 23,
+        "global_step": 459119,
+        "target_miou": 0.746605634689331,
+        "loss": 1.27908456325531,
+        "learning_rate": 3.766389801737424e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 24,
+        "global_step": 478249,
+        "target_miou": 0.7494425773620605,
+        "loss": 1.2623053789138794,
+        "learning_rate": 2.6722106830693854e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 25,
+        "global_step": 497379,
+        "target_miou": 0.7520423531532288,
+        "loss": 1.2481878995895386,
+        "learning_rate": 1.7412111111090477e-05,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 26,
+        "global_step": 516509,
+        "target_miou": 0.7541091442108154,
+        "loss": 1.237899661064148,
+        "learning_rate": 9.907266899242021e-06,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 27,
+        "global_step": 535639,
+        "target_miou": 0.7556324005126953,
+        "loss": 1.231619954109192,
+        "learning_rate": 4.452726418338697e-06,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 28,
+        "global_step": 554769,
+        "target_miou": 0.7563132643699646,
+        "loss": 1.227088451385498,
+        "learning_rate": 1.1258864323155206e-06,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      },
+      {
+        "epoch": 29,
+        "global_step": 573899,
+        "target_miou": 0.7564630508422852,
+        "loss": 1.2264419794082642,
+        "learning_rate": 7.999999999999999e-10,
+        "source_metrics_csv": "saved/SemanticKITTI-unsupervised-multi-full-run/csv/version_4/metrics.csv"
+      }
+    ]
+  }
+}

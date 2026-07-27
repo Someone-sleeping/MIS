@@ -1,0 +1,42 @@
+general:
+  dataset: semantickitti
+  supervision: supervised
+  init_from_ckpt: pretrained/interactive4d/interactive4d_sweep1.ckpt
+
+modes:
+  validate:
+    general:
+      experiment_name: now-SemanticKITTI-official-click-baseline
+
+trainer:
+  num_devices: 1
+  num_nodes: 1
+  limit_train_batches: null
+  limit_val_batches: null
+
+data:
+  datasets:
+    data_dir: datasets/jsons/
+    sweep: 1
+    center_coordinates: true
+    window_overlap: 0
+  dataloader:
+    num_workers: 8
+    batch_size: 1
+    test_batch_size: 1
+    voxel_size: 0.1
+
+interactions:
+  enabled: false
+  modes: [click]
+  mode_dropout: 0.0
+
+text_encoder:
+  backend: hash_ngram
+  freeze: false
+
+loss:
+  text_alignment_coef: 0.0
+
+evaluation:
+  parallel_prompt_rounds: true

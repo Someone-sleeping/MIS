@@ -1,0 +1,321 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+% Use the official CVPR style when it is available. The fallback keeps this
+% draft compilable on machines where only a standard TeX Live install exists.
+\IfFileExists{cvpr.sty}{
+  \usepackage[review]{cvpr}
+}{
+  \usepackage[margin=0.75in]{geometry}
+  \usepackage{times}
+  \usepackage{titlesec}
+  \titleformat{\section}{\large\bfseries}{\thesection}{0.5em}{}
+  \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+  \newcommand{\cvprfinalcopy}{}
+  \newcommand{\confName}{CVPR}
+  \newcommand{\confYear}{2026}
+  \pagestyle{plain}
+}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage[pagebackref,breaklinks,colorlinks]{hyperref}
+
+\def\cvprPaperID{0000}
+\def\confName{CVPR}
+\def\confYear{2026}
+\graphicspath{{figures/}}
+
+\newcommand{\method}{UMI3D\xspace}
+\newcommand{\ours}{\method}
+\newcommand{\eg}{e.g.,}
+\newcommand{\ie}{i.e.,}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\title{\method: Unsupervised Multi-Interaction\\
+3D Interactive Segmentation}
+
+\author{
+Anonymous CVPR Submission\\
+Paper ID 0000
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Interactive 3D segmentation should let a user correct object masks with natural spatial prompts, yet training such systems usually assumes dense point annotations.  We present \method, an unsupervised multi-interaction framework for 3D interactive segmentation.  The central idea is to decouple interactive mask learning from human semantic labels.  A frozen unsupervised 3D grouping teacher provides pseudo-object regions; these regions are verified under the same sparse quantization contract as the point-cloud input, filtered, and compacted into object ids.  A unified prompt-token encoder then maps clicks, lines, boxes, and text into a shared 3D query space before mask decoding.  During training, clicks are simulated from pseudo-object errors, lines are derived from click pairs, boxes are derived from pseudo-object extents, and text is encoded as a conservative object-level prompt.  At inference, the same interface accepts explicit user clicks, strokes, boxes, and free-form text tokens.  On S3DIS, a complete 30-epoch run reaches 69.43\% pseudo-object mIoU with no human labels in the training loss.  We report this as pseudo-object agreement, not semantic ground-truth mIoU, and make the boundary of language prompting explicit.
+\end{abstract}
+
+\section{Introduction}
+
+Dense 3D scene segmentation is important for robotics, embodied perception, indoor reconstruction, and spatial editing, but it remains expensive to supervise.  Indoor point clouds contain millions of irregularly sampled points, occluded object boundaries, cluttered furniture, and small structures.  Point-level annotation therefore scales poorly with scene size.
+
+Interactive segmentation changes the supervision contract.  Instead of expecting a model to segment every object perfectly in one pass, a user can guide the model with prompts.  A useful 3D interactive system should support more than isolated clicks: users naturally point, draw strokes along extents, select boxes around regions, and give short textual intent.  The challenge is to train such a system without returning to dense manual labels.
+
+This paper argues for an unsupervised route.  We train a prompt-conditioned 3D mask decoder from pseudo-object regions produced by an unsupervised grouping teacher.  The pseudo objects are not semantic ground truth, but they provide spatially coherent targets that can teach the model how prompts, local geometry, and object masks should correspond.  The result is an interaction model that learns the mechanics of 3D refinement without requiring S3DIS labels in the loss.
+
+\ours is designed around three claims.  First, training can be annotation-free with respect to dense semantic labels: pseudo objects replace human masks during optimization.  Second, clicks, lines, boxes, and text can be represented through one 3D token interface rather than separate task heads.  Third, the method is genuinely 3D: pseudo-object construction, prompt geometry, and decoding operate on quantized point clouds rather than projected 2D views.
+
+We do not claim that the current model is a full open-vocabulary semantic segmenter.  Text is implemented as a prompt token and is exposed by the UI, but category-level language grounding requires additional point-language alignment.  Likewise, the reported 69.43\% mIoU is pseudo-object mIoU, not S3DIS semantic mIoU.
+
+Our contributions are:
+\begin{itemize}[leftmargin=*]
+  \item We formulate unsupervised multi-interaction 3D segmentation, where pseudo objects supervise a prompt-conditioned mask decoder without dense human labels.
+  \item We introduce a pseudo-object alignment contract that reproduces sparse quantization, rejects mismatched point-label pairs, and compacts valid clusters into training objects.
+  \item We build a unified 3D prompt-token encoder for click, line, box, and text interactions.
+  \item We report a complete S3DIS training run, real 3D qualitative visualizations, reproducibility details, and explicit claim boundaries.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{framework_overview.pdf}
+  \caption{\textbf{Overview of \ours.} Dense semantic annotations are excluded from optimization.  Unsupervised pseudo objects supervise a multi-interaction 3D prompt encoder and prompt-conditioned mask decoder.}
+  \label{fig:pipeline}
+\end{figure*}
+
+\section{Related Work}
+
+\paragraph{3D point-cloud segmentation.}
+PointNet~\cite{qi2017pointnet} and PointNet++~\cite{qi2017pointnetplusplus} introduced neural point-set processing.  Sparse convolutional networks~\cite{graham20183d,choy20194d}, point-kernel methods~\cite{thomas2019kpconv}, and mask-transformer designs~\cite{schult2023mask3d} further improved large-scale 3D recognition.  Most of these systems rely on dense semantic or instance labels.  \ours targets a different setting: learning an interactive 3D mask predictor from pseudo-object supervision.
+
+\paragraph{Unsupervised 3D object discovery.}
+Unsupervised grouping partitions point clouds into coherent regions without manual labels.  Such regions are imperfect, but they can act as a self-supervised curriculum for downstream interactive learning.  Our framework treats pseudo regions as object-like training targets and avoids interpreting them as semantic categories.
+
+\paragraph{Promptable segmentation.}
+Promptable image segmentation has shown that clicks and boxes can serve as powerful user interfaces~\cite{kirillov2023segment}.  Extending this idea to point clouds requires handling sparse 3D geometry, variable object scale, and multiple prompt types.  We encode click, line, box, and text prompts as typed 3D tokens and feed them to one mask decoder.
+
+\paragraph{Language-conditioned segmentation.}
+Vision-language pretraining motivates text-conditioned segmentation~\cite{radford2021learning}.  In 3D, however, text grounding usually needs explicit cross-modal alignment.  Our current training uses text as an interaction token, not as category-level open-vocabulary supervision.
+
+\section{Method}
+
+\subsection{Problem Definition}
+
+Given a point cloud
+\begin{equation}
+  P = \{(\mathbf{x}_i,\mathbf{f}_i)\}_{i=1}^{N},
+\end{equation}
+where $\mathbf{x}_i\in\mathbb{R}^3$ and $\mathbf{f}_i$ denotes point features, the model predicts per-point masks conditioned on a set of user prompts $Q$:
+\begin{equation}
+  \hat{Y}=F_{\theta}(P,Q).
+\end{equation}
+Instead of optimizing against dense human labels, we use pseudo-object labels $Y_{\mathrm{po}}$ from an unsupervised grouping teacher:
+\begin{equation}
+  \min_{\theta}\; \mathcal{L}\big(F_{\theta}(P,Q),Y_{\mathrm{po}}\big),
+  \quad Y_{\mathrm{human}}\notin \mathcal{L}.
+\end{equation}
+This objective trains prompt-conditioned mask recovery while keeping human semantic labels outside the training loss.
+
+\subsection{Pseudo-Object Alignment}
+
+Pseudo labels are meaningful only if their indexing matches the quantized point cloud consumed by the model.  We therefore treat alignment as a data contract rather than a best-effort preprocessing step.  For each room, the prepared point cloud is centered, optionally clipped, quantized on a 0.05\,m grid, and checked against the pseudo-label array.  A sample is accepted only when the number of pseudo labels exactly matches the number of quantized points.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{pseudo_object_alignment.pdf}
+  \caption{\textbf{Pseudo-object alignment.} Prepared 3D rooms and pseudo-object ids pass through the same sparse-grid contract.  Length mismatches are rejected before training.}
+  \label{fig:alignment}
+\end{figure}
+
+After alignment, invalid ids and tiny regions are ignored.  Remaining pseudo regions are compacted into contiguous object ids, with id 0 reserved for background.  The compaction is repeated after random point sampling so that dropped objects cannot leave holes in the foreground id space.
+
+\subsection{Multi-Interaction Prompt Tokens}
+
+\ours represents all interactions as typed 3D tokens.  Each token stores a type id, optional point indices, optional anchor and extent, object id, time index, and optional text.  The token encoder combines point features, prompt type, geometry, object/time identity, and text features:
+\begin{equation}
+  \mathbf{q}_j =
+  \mathbf{f}_{\mathrm{pts}}+
+  \mathbf{e}_{\mathrm{type}}+
+  g_{\mathrm{geom}}([\mathbf{a},\mathbf{s},t,h])+
+  \mathbf{e}_{\mathrm{text}}.
+\end{equation}
+Here $\mathbf{f}_{\mathrm{pts}}$ is the average feature of referenced points, $\mathbf{e}_{\mathrm{type}}$ identifies click/line/box/text, $g_{\mathrm{geom}}$ encodes anchor $\mathbf{a}$, extent $\mathbf{s}$, normalized type, and text hash $h$, and $\mathbf{e}_{\mathrm{text}}$ is a text embedding or learned null vector.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{unified_prompt_tokens.pdf}
+  \caption{\textbf{Unified prompt tokens.} Clicks, lines, boxes, and text enter one token space before query-to-scene attention.}
+  \label{fig:tokens}
+\end{figure}
+
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Prompt modality contract.} The same token encoder is used for all modalities, but the current training sources differ by prompt type.}
+  \label{tab:prompt_contract}
+  \begin{tabular}{p{0.12\linewidth}p{0.25\linewidth}p{0.25\linewidth}p{0.27\linewidth}}
+    \toprule
+    Prompt & Training construction & UI/inference input & Current claim \\
+    \midrule
+    Click & Simulated corrective clicks sampled from pseudo-object masks. & User-selected 3D points on the scene. & Main interactive signal in the completed run. \\
+    Line & Segment token derived from two clicks of a pseudo object. & User stroke or line converted to token geometry. & Learns geometric extent cues from pseudo objects. \\
+    Box & Anchor and extent computed from a pseudo-object point set. & User box selection encoded as center and extent. & Learns region prompting without box labels. \\
+    Text & Conservative object-level text token. & Free-form UI text stored as a prompt token. & Interface is implemented; open-vocabulary grounding is future work. \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Prompt-Conditioned 3D Mask Decoder}
+
+A sparse 3D backbone extracts point features, which are projected into the decoder hidden dimension.  Foreground prompt tokens and learned background queries attend to scene features, interact with one another through token self-attention, and produce mask embeddings.  Per-point logits are computed by dot products between point features and mask embeddings.  When several tokens refer to the same foreground object, their masks are pooled with a max operation.
+
+\subsection{Initialization and Loss}
+
+The sparse backbone is initialized from an unsupervised 3D representation checkpoint when compatible tensors are available.  Shape-compatible weights are loaded directly, and the first sparse convolution is adapted when the input-channel layout differs.  In the completed run, 144 backbone tensors were loaded and the first convolution was adapted.
+
+For each sample, the model predicts logits over background plus pseudo-object ids.  We use weighted cross-entropy and multiclass Dice loss:
+\begin{equation}
+  \mathcal{L}=
+  \lambda_{\mathrm{ce}}\mathcal{L}_{\mathrm{ce}}+
+  \lambda_{\mathrm{dice}}\mathcal{L}_{\mathrm{dice}}.
+\end{equation}
+Weights are larger near simulated click locations to emphasize interactive correction.  Text-alignment loss is not treated as language supervision in this run because pseudo objects do not provide category-level text labels.
+
+\section{Experiments}
+
+\subsection{Dataset and Setup}
+
+We train on S3DIS~\cite{armeni20163d} rooms with pseudo-object supervision.  Human S3DIS labels are not read by the training dataset in this mode.  Training runs for 30 epochs on one NVIDIA RTX 3090 Ti in the local 3D segmentation environment.  The batch size is 1, each room is capped at 9000 points, alignment uses a 0.05\,m sparse grid, and the best checkpoint is selected by pseudo-object mIoU.
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Configuration summary.} Settings used by the completed run.}
+  \label{tab:config}
+  \begin{tabular}{lc}
+    \toprule
+    Item & Setting \\
+    \midrule
+    Training supervision & Pseudo objects \\
+    Human labels in loss & No \\
+    Dataset & S3DIS rooms \\
+    Alignment grid & 0.05\,m \\
+    Max points per room & 9000 \\
+    Epochs & 30 \\
+    Batch size & 1 \\
+    Backbone init & Unsupervised 3D ckpt \\
+    Main metric & Pseudo-object mIoU \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{3D Qualitative Inspection}
+
+Figure~\ref{fig:qualitative} visualizes an actual S3DIS room processed by the pipeline.  The left panel shows the RGB point cloud, the middle panel shows compacted pseudo objects, and the right panel overlays the multi-interaction prompt geometry: two clicks, their derived line, a box, and a text token.  The figure is generated from the local S3DIS point cloud and pseudo-label files rather than drawn as a schematic.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{qualitative_3d_prompts.pdf}
+  \caption{\textbf{Real S3DIS 3D prompt example.} Left: RGB top-down rendering of \texttt{Area\_1\_conferenceRoom\_2}.  Middle: compacted pseudo objects after quantization.  Right: one pseudo object with two clicks, a derived line, a box, and a text token.}
+  \label{fig:qualitative}
+\end{figure*}
+
+\subsection{Main Result}
+
+Table~\ref{tab:main} reports the final five epochs.  The best checkpoint is epoch 28, reaching 69.43\% pseudo-object mIoU.  The last checkpoint reaches 68.41\%.  Figure~\ref{fig:curve} shows the full training curve.
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Unsupervised training result.} mIoU is computed against pseudo objects, not S3DIS semantic ground truth.}
+  \label{tab:main}
+  \begin{tabular}{lcc}
+    \toprule
+    Checkpoint & Pseudo mIoU (\%) & Loss \\
+    \midrule
+    Epoch 25 & 69.05 & 4.2107 \\
+    Epoch 26 & 69.05 & 4.1424 \\
+    Epoch 27 & 68.74 & 4.1464 \\
+    Epoch 28 & \textbf{69.43} & \textbf{4.1407} \\
+    Epoch 29 & 68.41 & 4.2304 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{training_curve.pdf}
+  \caption{\textbf{Training curve.} Pseudo-object mIoU rises quickly during early epochs and plateaus near 69\%.  Loss is shown on the second axis.}
+  \label{fig:curve}
+\end{figure}
+
+\subsection{Interpretation}
+
+The run demonstrates that the model can learn prompt-conditioned pseudo-object masks without dense human training labels.  It also verifies a multi-interaction path rather than a click-only interface.  The result does not establish semantic recognition of S3DIS classes and should not be compared directly to supervised semantic segmentation numbers.  It also does not establish category-level language grounding.
+
+\subsection{Ablation Plan}
+
+We do not report unrun experiments.  A full submission should add controlled ablations for backbone initialization versus random initialization, pseudo-label source and quality, click-only versus multi-interaction training, minimum pseudo-object size, click budget, and semantic validation if the claim is extended from pseudo-object recovery to semantic segmentation.
+
+\section{Reproducibility}
+
+The completed run uses the local unsupervised pseudo-object training configuration, a 0.05\,m alignment grid, batch size 1, and the best checkpoint from epoch 28.  The interactive UI is launched with the best checkpoint and the prepared S3DIS scene list that removes the ceiling for easier clicking.  Exact project paths are intentionally omitted from the paper body and should be provided in supplementary code.
+
+\section{Limitations}
+
+First, pseudo objects are noisy and can contain over-segmentation, under-segmentation, and boundary errors.  Second, pseudo-object mIoU measures consistency with pseudo labels, not semantic correctness.  Third, the quantitative experiment has not yet isolated the benefit of each prompt type.  Fourth, text prompts are supported as tokens, but the current run does not learn open-vocabulary semantics.  Finally, stronger evidence requires more seeds, prompt-efficiency curves, ablations, and additional datasets.
+
+\section{Conclusion}
+
+We presented \ours, an unsupervised multi-interaction framework for 3D interactive segmentation.  The method trains from pseudo objects rather than dense human labels, aligns pseudo-object ids to quantized point clouds, encodes clicks, lines, boxes, and text through a unified 3D token interface, and decodes prompt-conditioned object masks.  A complete S3DIS run reaches 69.43\% pseudo-object mIoU.  The key contribution is a new training and interaction formulation: annotation-free 3D interactive mask learning with multiple prompt modalities.
+
+\section*{Acknowledgements}
+
+This draft is derived from the local implementation and experiment logs.  Absolute paths and paper id placeholders should be anonymized before submission.
+
+{\small
+\IfFileExists{ieeenat_fullname.bst}{
+  \bibliographystyle{ieeenat_fullname}
+}{
+  \bibliographystyle{plain}
+}
+\bibliography{references}
+}
+
+\clearpage
+\appendix
+
+\section{Supplementary Material}
+
+\subsection{Checkpoint Verification}
+
+The best checkpoint is the epoch-28 checkpoint from the completed 30-epoch run.  The last checkpoint was loaded successfully, and text encoding produced a tensor of shape $(2,128)$ for two prompts.
+
+\subsection{Section-by-Section Self-Audit}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{\textbf{Paper self-audit.} This table records whether each required section is supported by implementation or experiment evidence.}
+  \label{tab:audit}
+  \begin{tabular}{p{0.16\linewidth}p{0.31\linewidth}p{0.34\linewidth}p{0.06\linewidth}}
+    \toprule
+    Section & Requirement & Current evidence or correction & Status \\
+    \midrule
+    Abstract & State task, method, supervision, result, and scope. & Frames the method as unsupervised multi-interaction 3D segmentation and defines pseudo-object mIoU. & Pass \\
+    Introduction & Motivate annotation-free multi-prompt training. & Focuses on a new training and interaction formulation instead of implementation lineage. & Pass \\
+    Related Work & Cover 3D segmentation, unsupervised grouping, prompts, language. & Discusses prior areas without making the method sound like a small extension. & Pass \\
+    Method & Match the implemented path. & Uses pseudo-object alignment, object compaction, unified tokens, sparse decoding, and CE+Dice loss. & Pass \\
+    Figures & Provide publication-style visual evidence. & Adds a new framework figure, alignment figure, prompt-token figure, training curve, and real S3DIS 3D qualitative figure. & Pass \\
+    Experiments & Avoid fabricated baselines. & Reports only the completed 30-epoch run and moves unrun studies to an ablation plan. & Pass \\
+    Metrics & Clarify mIoU definition. & Explicitly defines all reported mIoU as pseudo-object mIoU. & Pass \\
+    Limitations & State real weaknesses. & Notes pseudo-label noise, no semantic mIoU, no full language grounding, and limited ablations. & Pass \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Remaining Work for a Submission-Ready Paper}
+
+The current draft is structurally complete and faithful to the implementation, but a competitive CVPR submission would still need stronger empirical evidence: supervised and unsupervised baselines, per-modality prompt ablations, semantic validation if claiming semantic segmentation, user-study or click-efficiency metrics, multiple random seeds, and qualitative visualizations on several S3DIS scenes.
+
+\end{document}

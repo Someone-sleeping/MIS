@@ -307,6 +307,7 @@ class Interactive4D(nn.Module):
                         "type": "click",
                         "indices": [int(point_idx)],
                         "time": int(time_idx),
+                        "legacy": True,
                     }
                 )
         return interactions
@@ -325,6 +326,11 @@ class Interactive4D(nn.Module):
         fg_queries = []
         fg_query_pos = []
         fg_query_num_split = []
+        legacy_context = any(
+            token.get("legacy", False)
+            for object_tokens in interactions_sample.values()
+            for token in object_tokens
+        )
 
         fg_obj_ids = sorted([int(obj_id) for obj_id in interactions_sample.keys() if int(obj_id) != 0])
         for obj_id in fg_obj_ids:
@@ -360,14 +366,18 @@ class Interactive4D(nn.Module):
             bg_queries = torch.cat([bg_learn_queries, bg_token_queries], dim=0)
             bg_query_pos = torch.cat(
                 [
-                    bg_learn_query_pos + self.interaction_type_embedding.weight[self.interaction_type_to_id["learned_bg"]],
+                    bg_learn_query_pos
+                    if legacy_context
+                    else bg_learn_query_pos + self.interaction_type_embedding.weight[self.interaction_type_to_id["learned_bg"]],
                     bg_token_pos,
                 ],
                 dim=0,
             )
         else:
             bg_queries = bg_learn_queries
-            bg_query_pos = bg_learn_query_pos + self.interaction_type_embedding.weight[self.interaction_type_to_id["learned_bg"]].to(device)
+            bg_query_pos = bg_learn_query_pos
+            if not legacy_context:
+                bg_query_pos = bg_query_pos + self.interaction_type_embedding.weight[self.interaction_type_to_id["learned_bg"]].to(device)
 
         return fg_queries, fg_query_pos, fg_query_num_split, bg_queries, bg_query_pos
 
@@ -378,6 +388,7 @@ class Interactive4D(nn.Module):
 
         for token in tokens:
             token_type = token.get("type", "click")
+            is_legacy = token.get("legacy", False)
             type_id = self.interaction_type_to_id.get(token_type, self.interaction_type_to_id["click"])
             type_embedding = self.interaction_type_embedding.weight[type_id].to(device)
 
@@ -421,8 +432,12 @@ class Interactive4D(nn.Module):
             time_embedding = self.time_encode[time_idx].to(device)
             obj_embedding = self.object_embedding(torch.tensor(min(obj_id, self.object_embedding.num_embeddings - 1), dtype=torch.long, device=device))
 
-            query_features.append(token_features + type_embedding + geom_embedding + text_embedding)
-            query_positions.append(anchor_pos + time_embedding + obj_embedding + type_embedding + geom_embedding + text_embedding)
+            if is_legacy:
+                query_features.append(token_features)
+                query_positions.append(anchor_pos + time_embedding + (obj_embedding if obj_id != 0 else 0.0))
+            else:
+                query_features.append(token_features + type_embedding + geom_embedding + text_embedding)
+                query_positions.append(anchor_pos + time_embedding + obj_embedding + type_embedding + geom_embedding + text_embedding)
 
         if len(query_features) == 0:
             raise ValueError(f"Object {obj_id} has no interaction tokens.")

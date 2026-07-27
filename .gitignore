@@ -6,6 +6,7 @@
 /saved
 /ckpt
 /pretrained
+/datasets/jsons/semantickitti_*_list.json
 /logs
 __pycache__/
 /data/

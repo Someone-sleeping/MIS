@@ -1,0 +1,62 @@
+{
+  "collected_at": "2026-07-22T21:29:37.699119+08:00",
+  "platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.17",
+  "python": "3.8.20",
+  "conda_default_env": "cm_inter4d",
+  "packages": {
+    "torch": "1.12.1+cu116",
+    "torch_cuda": "11.6",
+    "pytorch_lightning": "1.9.5",
+    "transformers": "4.30.2",
+    "minkowski_engine": "0.5.4",
+    "omegaconf": "2.3.0",
+    "torchmetrics": "0.11.4"
+  },
+  "gpu_devices": [
+    {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 3090 Ti",
+      "total_memory_bytes": 25283526656,
+      "compute_capability": "8.6"
+    },
+    {
+      "index": 1,
+      "name": "NVIDIA GeForce RTX 3090 Ti",
+      "total_memory_bytes": 25281429504,
+      "compute_capability": "8.6"
+    }
+  ],
+  "git": {
+    "branch": "unsupervised-growsp-interactive",
+    "commit": "d41485ef651a9f3c412661fbc8fdefe54f6473e0",
+    "dirty": true,
+    "dirty_files": [
+      " M .gitignore",
+      " M conf/config.yaml",
+      " M datasets/lidar_semantickitti.py",
+      " M main.py",
+      " M models/Interactive4d.py",
+      " M models/text_encoder.py",
+      " M trainer/trainer.py",
+      "?? conf/experiments/",
+      "?? docs/cvpr_paper/",
+      "?? docs/semantickitti_multi_interaction_experiments.md",
+      "?? docs/unsupervised_growsp_interactive4d_paper_zh.md",
+      "?? scripts/audit_semantickitti_evaluation_matrix.py",
+      "?? scripts/audit_semantickitti_full_label_remap.py",
+      "?? scripts/audit_semantickitti_interactions.py",
+      "?? scripts/audit_semantickitti_text_encoder.py",
+      "?? scripts/audit_semantickitti_unsupervised_data.py",
+      "?? scripts/collect_semantickitti_results.py",
+      "?? scripts/continue_semantickitti_gpu0.sh",
+      "?? scripts/continue_semantickitti_gpu1.sh",
+      "?? scripts/finalize_semantickitti_results.sh",
+      "?? scripts/run_all_semantickitti_evaluations.sh",
+      "?? scripts/run_semantickitti_experiments.sh",
+      "?? scripts/run_semantickitti_training_resilient.sh",
+      "?? scripts/summarize_semantickitti_metrics.py",
+      "?? scripts/verify_semantickitti_evaluation.py",
+      "?? scripts/watch_semantickitti_pipeline.py"
+    ]
+  }
+}

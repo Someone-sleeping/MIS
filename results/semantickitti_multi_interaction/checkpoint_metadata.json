@@ -1,0 +1,46 @@
+{
+  "supervised": {
+    "last.ckpt": {
+      "path": "saved/SemanticKITTI-supervised-multi-full-run/last.ckpt",
+      "epoch": 29,
+      "global_step": 573900,
+      "optimizer_state_count": 1,
+      "lr_scheduler_state_count": 1,
+      "state_tensor_count": 661,
+      "bytes": 726371076,
+      "sha256": "50268dca154da680f7c8d3a8a857ff77c02b4e63bf2a0f97337d383dd3bd8065"
+    },
+    "epoch=29.ckpt": {
+      "path": "saved/SemanticKITTI-supervised-multi-full-run/epoch=29.ckpt",
+      "epoch": 29,
+      "global_step": 573900,
+      "optimizer_state_count": 1,
+      "lr_scheduler_state_count": 1,
+      "state_tensor_count": 661,
+      "bytes": 726371076,
+      "sha256": "50268dca154da680f7c8d3a8a857ff77c02b4e63bf2a0f97337d383dd3bd8065"
+    }
+  },
+  "geometry_pseudo": {
+    "last.ckpt": {
+      "path": "saved/SemanticKITTI-unsupervised-multi-full-run/last.ckpt",
+      "epoch": 29,
+      "global_step": 573900,
+      "optimizer_state_count": 1,
+      "lr_scheduler_state_count": 1,
+      "state_tensor_count": 661,
+      "bytes": 726371140,
+      "sha256": "f3ef84f21fbe6b92bb3ca4c15ca48b99109090c421a776e8be8065ffb90c1352"
+    },
+    "epoch=29.ckpt": {
+      "path": "saved/SemanticKITTI-unsupervised-multi-full-run/epoch=29.ckpt",
+      "epoch": 29,
+      "global_step": 573900,
+      "optimizer_state_count": 1,
+      "lr_scheduler_state_count": 1,
+      "state_tensor_count": 661,
+      "bytes": 726371140,
+      "sha256": "f3ef84f21fbe6b92bb3ca4c15ca48b99109090c421a776e8be8065ffb90c1352"
+    }
+  }
+}

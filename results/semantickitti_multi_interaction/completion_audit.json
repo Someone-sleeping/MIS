@@ -1,0 +1,154 @@
+{
+  "status": "passed",
+  "checks": {
+    "exact_twelve_result_rows": true,
+    "all_sequence08_frames_evaluated": true,
+    "all_iou_1_to_10_present": true,
+    "all_noc_targets_present": true,
+    "both_training_histories_have_30_epochs": true,
+    "both_final_checkpoints_are_epoch_29": true,
+    "train_validation_split_is_disjoint": true,
+    "unsupervised_training_read_no_labels": true,
+    "all_runtime_audits_passed": true,
+    "final_pipeline_health_passed": true,
+    "all_required_log_groups_present": true,
+    "all_result_artifacts_present": true
+  },
+  "result_variants": [
+    "official-click-released-object-serial",
+    "official-click-common-protocol",
+    "supervised-click",
+    "supervised-line",
+    "supervised-box",
+    "supervised-text",
+    "supervised-unified",
+    "unsupervised-click",
+    "unsupervised-line",
+    "unsupervised-box",
+    "unsupervised-text",
+    "unsupervised-unified"
+  ],
+  "result_row_count": 12,
+  "trained_model_evaluation_count": 10,
+  "official_baseline_count": 2,
+  "logs": {
+    "official_common": [
+      {
+        "path": "outputs/semantickitti/baseline.log",
+        "bytes": 398778
+      }
+    ],
+    "official_serial": [
+      {
+        "path": "outputs/semantickitti/baseline_serial.log",
+        "bytes": 413775
+      }
+    ],
+    "supervised_training": [
+      {
+        "path": "outputs/semantickitti/supervised_train.log",
+        "bytes": 210943084
+      }
+    ],
+    "unsupervised_training": [
+      {
+        "path": "outputs/semantickitti/unsupervised_train.log",
+        "bytes": 210100891
+      }
+    ],
+    "supervised_evaluation": [
+      {
+        "path": "outputs/semantickitti/supervised_eval.log",
+        "bytes": 2007303
+      },
+      {
+        "path": "outputs/semantickitti/supervised_eval_recovery.log",
+        "bytes": 3598
+      }
+    ],
+    "unsupervised_evaluation": [
+      {
+        "path": "outputs/semantickitti/unsupervised_eval.log",
+        "bytes": 2010598
+      },
+      {
+        "path": "outputs/semantickitti/unsupervised_eval_recovery.log",
+        "bytes": 3608
+      }
+    ],
+    "watchdog": [
+      {
+        "path": "outputs/semantickitti/watchdog.log",
+        "bytes": 570189
+      }
+    ],
+    "collector": [
+      {
+        "path": "outputs/semantickitti/collect_results.log",
+        "bytes": 19996
+      }
+    ]
+  },
+  "artifacts": {
+    "README.md": {
+      "path": "results/semantickitti_multi_interaction/README.md",
+      "bytes": 11945,
+      "sha256": "f9f944c0602060f57d694b33708fcfd5d2749f49e5c909ddacd8d5cb3dedf566"
+    },
+    "metrics.json": {
+      "path": "results/semantickitti_multi_interaction/metrics.json",
+      "bytes": 20901,
+      "sha256": "5fde588458c00c07abdb6b161b71534b1b042edab62850919f27121e99109493"
+    },
+    "metrics.csv": {
+      "path": "results/semantickitti_multi_interaction/metrics.csv",
+      "bytes": 3063,
+      "sha256": "1ccca5a7c1e67a3dc2c608e85ef8f62efd5c2b3e38970de00793767ba938e13d"
+    },
+    "metrics.tex": {
+      "path": "results/semantickitti_multi_interaction/metrics.tex",
+      "bytes": 2464,
+      "sha256": "0a358a87fedd4ccb057315e12ceab6681e15c3566d9c41a3477d74e8a4756958"
+    },
+    "comparisons.json": {
+      "path": "results/semantickitti_multi_interaction/comparisons.json",
+      "bytes": 6308,
+      "sha256": "6aa9822a2d7355a40454e9ec51700454a235f9351a9428afde3dcc39b028c2c3"
+    },
+    "published_reference.json": {
+      "path": "results/semantickitti_multi_interaction/published_reference.json",
+      "bytes": 350,
+      "sha256": "ab39aaeb4467afd0dab51863746731d47fe69ca99abd560abc9e9a07d66b95f6"
+    },
+    "assets.json": {
+      "path": "results/semantickitti_multi_interaction/assets.json",
+      "bytes": 26387,
+      "sha256": "b4994cbe71cb15e308326d5e2150653a3e3733b3cac6c504a648f00f6fcfbc57"
+    },
+    "checkpoint_metadata.json": {
+      "path": "results/semantickitti_multi_interaction/checkpoint_metadata.json",
+      "bytes": 1512,
+      "sha256": "04ef0af786e4179978d0f41c9183d2b6b3da187bc26fca1dbe619b5a6b43bc3e"
+    },
+    "training_history.json": {
+      "path": "results/semantickitti_multi_interaction/training_history.json",
+      "bytes": 18892,
+      "sha256": "217b810c57bfe82700c21389fee731841c0d03c2214fbdc7e9713973b3b4b170"
+    },
+    "training_history.csv": {
+      "path": "results/semantickitti_multi_interaction/training_history.csv",
+      "bytes": 9424,
+      "sha256": "22a6ab46bf9900571324634971c010e5737699300253e2b67d609699fc1ac894"
+    },
+    "analysis.json": {
+      "path": "results/semantickitti_multi_interaction/analysis.json",
+      "bytes": 11916,
+      "sha256": "0f6a85caa3a810dbfebb764d28fc1e71e34647ab1cfff4a7aa2dd5f903353dd9"
+    },
+    "environment.json": {
+      "path": "results/semantickitti_multi_interaction/environment.json",
+      "bytes": 2138,
+      "sha256": "64d5d881239ce19acace5acec120b1dc0a232cc8be309c4b987df76e531502c5"
+    }
+  }
+}
