@@ -9,6 +9,7 @@ from omegaconf import DictConfig, OmegaConf
 from pytorch_lightning import Trainer, seed_everything
 from pytorch_lightning.loggers import CSVLogger, WandbLogger
 from pytorch_lightning.callbacks import ModelCheckpoint, LearningRateMonitor
+from pytorch_lightning.strategies import DDPStrategy
 
 from trainer.trainer import ObjectSegmentation
 from utils.utils import flatten_dict
@@ -22,6 +23,10 @@ def configure_environment(cfg: DictConfig):
     load_dotenv(".env")
     seed_everything(cfg.general.seed)
     cfg.general.gpus = torch.cuda.device_count()
+    if torch.cuda.is_available():
+        torch.set_float32_matmul_precision("high")
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
     print(f"Number of GPUs: {cfg.general.gpus}")
 
 
@@ -113,7 +118,12 @@ def train(cfg: DictConfig):
     """
     cfg, model, loggers = get_parameters(cfg)
     callbacks = configure_callbacks(cfg)
-    strategy = "ddp_find_unused_parameters_false" if cfg.trainer.num_devices * cfg.trainer.num_nodes > 1 else "auto"
+    if cfg.trainer.num_devices * cfg.trainer.num_nodes > 1:
+        strategy = DDPStrategy(
+            find_unused_parameters=bool(cfg.trainer.get("find_unused_parameters", False))
+        )
+    else:
+        strategy = "auto"
     runner = Trainer(
         callbacks=callbacks,
         logger=loggers,
@@ -129,6 +139,7 @@ def train(cfg: DictConfig):
         detect_anomaly=cfg.trainer.detect_anomaly,
         num_sanity_val_steps=cfg.trainer.num_sanity_val_steps,
         strategy=strategy,
+        precision=cfg.trainer.get("precision", 32),
     )
     runner.fit(model, ckpt_path=cfg.general.ckpt_path)
 
@@ -138,7 +149,12 @@ def validate(cfg: DictConfig):
     Validate the model using the validation dataset.
     """
     cfg, model, loggers = get_parameters(cfg)
-    strategy = "ddp_find_unused_parameters_false" if cfg.trainer.num_devices * cfg.trainer.num_nodes > 1 else "auto"
+    if cfg.trainer.num_devices * cfg.trainer.num_nodes > 1:
+        strategy = DDPStrategy(
+            find_unused_parameters=bool(cfg.trainer.get("find_unused_parameters", False))
+        )
+    else:
+        strategy = "auto"
     runner = Trainer(
         logger=loggers,
         default_root_dir=cfg.logging.save_dir,
@@ -148,6 +164,7 @@ def validate(cfg: DictConfig):
         check_val_every_n_epoch=cfg.trainer.check_val_every_n_epoch,
         limit_val_batches=cfg.trainer.limit_val_batches,
         strategy=strategy,
+        precision=cfg.trainer.get("precision", 32),
     )
     runner.validate(model, ckpt_path=cfg.general.ckpt_path)
 
@@ -200,7 +217,11 @@ def main():
     cfg = OmegaConf.merge(base_cfg, mode_cfg)
     if args.dotlist_overrides:
         cfg = OmegaConf.merge(cfg, OmegaConf.from_dotlist(args.dotlist_overrides))
-    cfg.general.experiment_name = cfg.general.experiment_name.replace("now", datetime.now().strftime("%Y-%m-%d_%H%M%S"))
+    shared_run_name = os.environ.get("INTER4D_RUN_NAME")
+    if shared_run_name:
+        cfg.general.experiment_name = shared_run_name
+    else:
+        cfg.general.experiment_name = cfg.general.experiment_name.replace("now", datetime.now().strftime("%Y-%m-%d_%H%M%S"))
     cfg = OmegaConf.create(OmegaConf.to_container(cfg, resolve=True))
 
     if args.debug:

@@ -2,6 +2,8 @@ import torch
 import argparse
 import itertools
 import torch.nn as nn
+import torch.nn.functional as F
+import MinkowskiEngine as ME
 import MinkowskiEngine.MinkowskiOps as me
 from MinkowskiEngine.MinkowskiPooling import MinkowskiAvgPooling
 from models.modules.common import conv
@@ -12,6 +14,7 @@ from models import Res16UNet34C
 from models.modules.attention import CrossAttentionLayer, SelfAttentionLayer, FFNLayer
 from models.position_embedding import PositionalEncoding1D, PositionEmbeddingCoordsSine, PositionalEncoding3D
 from models.text_encoder import TextEncoder
+from models.growsp_fpn import GrowSPFPN18
 
 
 class Interactive4D(nn.Module):
@@ -34,9 +37,16 @@ class Interactive4D(nn.Module):
         freeze_text_encoder=False,
         text_encoder_vocab_size=8192,
         text_encoder_dim=256,
+        backbone_type="interactive4d_unet",
+        freeze_backbone=False,
+        affinity_prior_scale=0.0,
+        affinity_prior_threshold=0.5,
+        decoder_residual_scale=1.0,
     ):
         super().__init__()
 
+        self.backbone_type = backbone_type
+        self.freeze_backbone = freeze_backbone
         backbone_cfg = argparse.ArgumentParser()
         backbone_cfg.dilations = [1, 1, 1, 1]
         backbone_cfg.conv1_kernel_size = 5
@@ -45,9 +55,23 @@ class Interactive4D(nn.Module):
             in_channels = 2
         else:
             in_channels = 3  # scan index is added as an additional feature
+        if backbone_type == "growsp_fpn18":
+            if sweep_size != 1:
+                raise ValueError("GrowSP FPN18 currently supports one SemanticKITTI scan at a time.")
+            self.backbone = GrowSPFPN18(in_channels=3, output_dim=hidden_dim)
+            self.lin_squeeze_head = None
+        else:
+            self.backbone = Res16UNet34C(in_channels=in_channels, out_channels=19, config=backbone_cfg)
+            self.lin_squeeze_head = conv(
+                self.backbone.PLANES[7],
+                hidden_dim,
+                kernel_size=1,
+                stride=1,
+                bias=True,
+                D=3,
+            )
         self.is_cuda_available = torch.cuda.is_available()
         self.sweep_size = sweep_size
-        self.backbone = Res16UNet34C(in_channels=in_channels, out_channels=19, config=backbone_cfg)
         self.num_heads = num_heads
         self.num_decoders = num_decoders
         self.mask_dim = hidden_dim
@@ -60,9 +84,10 @@ class Interactive4D(nn.Module):
         self.voxel_size = voxel_size
         self.sample_sizes = sample_sizes
 
-        sizes = self.backbone.PLANES[-5:]
-
-        self.lin_squeeze_head = conv(self.backbone.PLANES[7], self.mask_dim, kernel_size=1, stride=1, bias=True, D=3)
+        self.affinity_prior_scale = float(affinity_prior_scale)
+        self.affinity_prior_threshold = float(affinity_prior_threshold)
+        self.decoder_residual_scale = float(decoder_residual_scale)
+        self.register_buffer("growsp_semantic_centroids", torch.empty(0, hidden_dim), persistent=False)
 
         self.bg_query_feat = nn.Embedding(num_bg_queries, self.mask_dim)
         self.bg_query_pos = nn.Embedding(num_bg_queries, self.mask_dim)
@@ -161,6 +186,34 @@ class Interactive4D(nn.Module):
 
     def forward_backbone(self, x, raw_coordinates=None, is_eval=False):
         device = x.device
+        if self.backbone_type == "growsp_fpn18":
+            if raw_coordinates is None:
+                raise ValueError("GrowSP FPN18 requires metric XYZ coordinates as input features.")
+            with autocast(enabled=False):
+                field = ME.TensorField(
+                    features=raw_coordinates.float(),
+                    coordinates=x.C.float(),
+                    device=device,
+                )
+                if self.freeze_backbone:
+                    self.backbone.eval()
+                    with torch.no_grad():
+                        dense_features = self.backbone(field)
+                else:
+                    dense_features = self.backbone(field)
+            pcd_features = ME.SparseTensor(
+                features=dense_features,
+                coordinate_map_key=x.coordinate_map_key,
+                coordinate_manager=x.coordinate_manager,
+            )
+            coordinates = ME.SparseTensor(
+                features=raw_coordinates,
+                coordinate_map_key=x.coordinate_map_key,
+                coordinate_manager=x.coordinate_manager,
+            )
+            pos_encodings_pcd = self.get_pos_encs([coordinates] * 5)
+            return pcd_features, [], coordinates, pos_encodings_pcd
+
         all_features = self.backbone(x)
         pcd_features = all_features[-1]
         pcd_features = self.lin_squeeze_head(pcd_features)
@@ -211,6 +264,11 @@ class Interactive4D(nn.Module):
             interactions_sample = None if interactions is None else interactions[b]
             if interactions_sample is None:
                 interactions_sample = self._legacy_clicks_to_interactions(click_idx[b], click_time_idx[b])
+            interaction_prior = self._build_interaction_affinity_prior(
+                interactions_sample,
+                sample_coords,
+                sample_features,
+            )
 
             fg_queries, fg_query_pos, fg_query_num_split, bg_queries, bg_query_pos = self._build_unified_interaction_queries(
                 interactions_sample=interactions_sample,
@@ -282,6 +340,13 @@ class Interactive4D(nn.Module):
                 fg_queries, bg_queries = queries.split([fg_query_num, bg_query_num], 0)
 
                 outputs_mask, attn_mask = self.mask_module(fg_queries, bg_queries, src_pcd, ret_attn_mask=True, fg_query_num_split=fg_query_num_split)
+                if interaction_prior is not None:
+                    outputs_mask = interaction_prior + self.decoder_residual_scale * outputs_mask
+                    attn_mask = self._mask_logits_to_attention_mask(
+                        outputs_mask,
+                        fg_query_num_split,
+                        bg_query_num,
+                    )
                 predictions_mask[b].append(outputs_mask)
 
                 refine_time += 1
@@ -294,6 +359,81 @@ class Interactive4D(nn.Module):
             out["aux_outputs"] = self._set_aux_loss(predictions_mask)
 
         return out
+
+    def _build_interaction_affinity_prior(self, interactions_sample, sample_coords, sample_features):
+        if self.affinity_prior_scale <= 0:
+            return None
+
+        object_prototypes = []
+        object_ids = sorted(int(obj_id) for obj_id in interactions_sample if int(obj_id) != 0)
+        for obj_id in object_ids:
+            token_prototypes = []
+            for token in interactions_sample.get(str(obj_id), []):
+                indices = token.get("indices", [])
+                if indices:
+                    index_tensor = torch.as_tensor(indices, dtype=torch.long, device=sample_features.device)
+                    index_tensor = index_tensor.clamp(0, sample_features.shape[0] - 1)
+                elif "anchor" in token:
+                    anchor = torch.as_tensor(
+                        token["anchor"],
+                        dtype=sample_coords.dtype,
+                        device=sample_coords.device,
+                    )
+                    index_tensor = ((sample_coords - anchor) ** 2).sum(dim=1).argmin().view(1)
+                else:
+                    continue
+                token_prototypes.append(sample_features[index_tensor].mean(dim=0))
+            if not token_prototypes:
+                return None
+            object_prototypes.append(torch.stack(token_prototypes).mean(dim=0))
+
+        if not object_prototypes:
+            return None
+        normalized_features = F.normalize(sample_features, dim=1)
+        normalized_prototypes = F.normalize(torch.stack(object_prototypes), dim=1)
+        similarities = normalized_features @ normalized_prototypes.T
+        foreground_logits = self.affinity_prior_scale * (
+            similarities - self.affinity_prior_threshold
+        )
+        background_logits = torch.zeros(
+            foreground_logits.shape[0],
+            1,
+            dtype=foreground_logits.dtype,
+            device=foreground_logits.device,
+        )
+        return torch.cat([background_logits, foreground_logits], dim=1)
+
+    @staticmethod
+    def _mask_logits_to_attention_mask(output_masks, fg_query_num_split, bg_query_num):
+        output_labels = output_masks.argmax(1)
+        bg_attn_mask = ~(output_labels == 0)
+        bg_attn_mask = bg_attn_mask.unsqueeze(0).repeat(bg_query_num, 1)
+        bg_attn_mask[bg_attn_mask.sum(-1) == bg_attn_mask.shape[-1]] = False
+
+        fg_attn_mask = []
+        for fg_obj_id, query_count in enumerate(fg_query_num_split, start=1):
+            obj_mask = ~(output_labels == fg_obj_id)
+            obj_mask = obj_mask.unsqueeze(0).repeat(query_count, 1)
+            obj_mask[obj_mask.sum(-1) == obj_mask.shape[-1]] = False
+            fg_attn_mask.append(obj_mask)
+        return torch.cat([torch.cat(fg_attn_mask, dim=0), bg_attn_mask], dim=0)
+
+    def set_growsp_semantic_centroids(self, centroids):
+        if centroids.ndim != 2 or centroids.shape[1] != self.mask_dim:
+            raise ValueError(
+                f"Expected GrowSP centroids with shape [K, {self.mask_dim}], "
+                f"got {tuple(centroids.shape)}"
+            )
+        self.growsp_semantic_centroids = F.normalize(centroids.detach(), dim=1)
+
+    def predict_growsp_semantics(self, pcd_features):
+        if self.growsp_semantic_centroids.numel() == 0:
+            return None
+        centroids = self.growsp_semantic_centroids.to(pcd_features.F.device)
+        return [
+            (F.normalize(features, dim=1) @ centroids.T).argmax(dim=1)
+            for features in pcd_features.decomposed_features
+        ]
 
     def _legacy_clicks_to_interactions(self, click_idx_sample, click_time_idx_sample):
         interactions = {}

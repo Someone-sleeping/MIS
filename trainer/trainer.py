@@ -12,6 +12,8 @@ from torch.optim import AdamW
 from torch.optim.lr_scheduler import OneCycleLR
 from torch.utils.data import DataLoader
 from pytorch_lightning.utilities.warnings import PossibleUserWarning
+from sklearn.cluster import KMeans
+from scipy.optimize import linear_sum_assignment
 
 import utils.misc as utils
 import datasets.datasets_info as datasets_info
@@ -53,6 +55,11 @@ class ObjectSegmentation(pl.LightningModule):
             freeze_text_encoder=config.text_encoder.get("freeze", False),
             text_encoder_vocab_size=config.text_encoder.get("vocab_size", 8192),
             text_encoder_dim=config.text_encoder.get("embedding_dim", 256),
+            backbone_type=config.model.get("backbone_type", "interactive4d_unet"),
+            freeze_backbone=config.model.get("freeze_backbone", False),
+            affinity_prior_scale=config.model.get("affinity_prior_scale", 0.0),
+            affinity_prior_threshold=config.model.get("affinity_prior_threshold", 0.5),
+            decoder_residual_scale=config.model.get("decoder_residual_scale", 1.0),
         )
 
         self.dataset_type = self.config.general.dataset
@@ -115,6 +122,9 @@ class ObjectSegmentation(pl.LightningModule):
         self.iou_tracking = {click_of_interest: {} for click_of_interest in self.clicks_of_interest}
         self.validation_metric_logger = utils.MetricLogger(delimiter="  ")
 
+        semantic_classes = int(self.config.model.get("growsp_semantic_classes", 19))
+        self.register_buffer("growsp_semantic_confusion", torch.zeros(semantic_classes, semantic_classes, dtype=torch.long))
+
         # Filter out the known warning messages
         warnings.filterwarnings("ignore", message=".*when logging on epoch level in distributed setting to accumulate the metric across devices.*", category=PossibleUserWarning)
         warnings.filterwarnings("ignore", message=".*but the value needs to be floating point.*")
@@ -162,9 +172,47 @@ class ObjectSegmentation(pl.LightningModule):
             else:
                 skipped.append(clean_key)
         missing, unexpected = self.interactive4d.backbone.load_state_dict(load_state, strict=False)
+        if self.config.model.get("backbone_type") == "growsp_fpn18":
+            if missing or skipped or unexpected or adapted:
+                raise RuntimeError(
+                    "GrowSP FPN18 checkpoint must load exactly: "
+                    f"missing={missing}, skipped={skipped}, unexpected={unexpected}, adapted={adapted}"
+                )
+            if self.config.model.get("freeze_backbone", False):
+                for parameter in self.interactive4d.backbone.parameters():
+                    parameter.requires_grad = False
         print(
             f"Initialized Interactive4D backbone from GrowSP checkpoint {ckpt_path}: "
             f"loaded={len(load_state)}, adapted={adapted}, missing={len(missing)}, skipped={len(skipped)}, unexpected={len(unexpected)}"
+        )
+        self.initialize_growsp_classifier()
+
+    def initialize_growsp_classifier(self):
+        classifier_path = self.config.get("model", {}).get("growsp_classifier_ckpt", None)
+        if not classifier_path:
+            return
+        checkpoint = torch.load(classifier_path, map_location="cpu")
+        state_dict = (
+            checkpoint["state_dict"]
+            if isinstance(checkpoint, dict) and "state_dict" in checkpoint
+            else checkpoint
+        )
+        primitive_centers = state_dict["weight"].float()
+        semantic_classes = int(self.config.model.get("growsp_semantic_classes", 19))
+        cluster_ids = KMeans(
+            n_clusters=semantic_classes,
+            n_init=10,
+            random_state=0,
+        ).fit_predict(primitive_centers.numpy())
+        centroids = torch.stack(
+            [
+                primitive_centers[torch.from_numpy(cluster_ids == cluster_id)].mean(dim=0)
+                for cluster_id in range(semantic_classes)
+            ]
+        )
+        self.interactive4d.set_growsp_semantic_centroids(centroids)
+        print(
+            f"Initialized {semantic_classes} GrowSP semantic centroids from {classifier_path}"
         )
 
     def initialize_from_checkpoint(self):
@@ -173,13 +221,31 @@ class ObjectSegmentation(pl.LightningModule):
             return
         checkpoint = torch.load(init_from_ckpt, map_location="cpu")
         state_dict = checkpoint["state_dict"] if "state_dict" in checkpoint else checkpoint
-        interactive_state = {
-            key.replace("interactive4d.", "", 1): value
-            for key, value in state_dict.items()
-            if key.startswith("interactive4d.")
-        }
+        target_state = self.interactive4d.state_dict()
+        interactive_state = {}
+        skipped_keys = []
+        preserve_growsp_backbone = self.config.model.get("backbone_type") == "growsp_fpn18"
+        for key, value in state_dict.items():
+            if not key.startswith("interactive4d."):
+                continue
+            clean_key = key.replace("interactive4d.", "", 1)
+            if preserve_growsp_backbone and (
+                clean_key.startswith("backbone.")
+                or clean_key.startswith("lin_squeeze_head.")
+            ):
+                skipped_keys.append(clean_key)
+                continue
+            if clean_key not in target_state or target_state[clean_key].shape != value.shape:
+                skipped_keys.append(clean_key)
+                continue
+            interactive_state[clean_key] = value
         missing_keys, unexpected_keys = self.interactive4d.load_state_dict(interactive_state, strict=False)
-        ignored_missing = [key for key in missing_keys if key.startswith("text_encoder") or key == "text_null_embedding"]
+        ignored_missing = [
+            key
+            for key in missing_keys
+            if key.startswith(("text_encoder", "backbone", "lin_squeeze_head"))
+            or key == "text_null_embedding"
+        ]
         relevant_missing = [key for key in missing_keys if key not in ignored_missing]
         unexpected_keys = [
             key
@@ -190,7 +256,10 @@ class ObjectSegmentation(pl.LightningModule):
             print(f"Missing pretrained Interactive4D keys: {relevant_missing}")
         if unexpected_keys:
             print(f"Unexpected pretrained Interactive4D keys: {unexpected_keys}")
-        print(f"Initialized Interactive4D weights from {init_from_ckpt}")
+        print(
+            f"Initialized {len(interactive_state)} compatible Interactive4D decoder weights "
+            f"from {init_from_ckpt}; skipped={len(skipped_keys)}"
+        )
 
     def setup(self, stage):
         if self.config.general.dataset == "s3dis" and self.config.general.get("supervision", "supervised") == "growsp_pseudo":
@@ -284,7 +353,8 @@ class ObjectSegmentation(pl.LightningModule):
     def configure_optimizers(self):
         # Optimizer: Adjust the learning rate based on the number of GPUs
         self.config.optimizer.lr = self.config.optimizer.lr * self.config.trainer.num_nodes
-        optimizer = AdamW(params=self.parameters(), lr=self.config.optimizer.lr)
+        trainable_parameters = [parameter for parameter in self.parameters() if parameter.requires_grad]
+        optimizer = AdamW(params=trainable_parameters, lr=self.config.optimizer.lr)
         # Scehduler:
         steps_per_epoch = math.ceil(len(self.train_dataloader()) / (self.config.trainer.num_devices * self.config.trainer.num_nodes))
         print(f"optimizer_lr: {self.config.optimizer.lr}, scheduler_steps_per_epoch:{steps_per_epoch}")
@@ -322,24 +392,43 @@ class ObjectSegmentation(pl.LightningModule):
         data = ME.SparseTensor(coordinates=coords, features=feats, device=self.device)
         pcd_features, aux, coordinates, pos_encodings_pcd = self.interactive4d.forward_backbone(data, raw_coordinates=raw_coords)
 
-        click_time_idx = copy.deepcopy(click_idx)
+        semantic_predictions = self.interactive4d.predict_growsp_semantics(pcd_features)
+        if (
+            semantic_predictions is not None
+            and self.config.general.get("supervision") == "geometry_pseudo"
+            and self.config.interactions.get("refine_pseudo_with_growsp", False)
+        ):
+            labels, click_idx, obj2label = self.refine_geometry_pseudo_with_growsp(
+                labels,
+                semantic_predictions,
+            )
 
-        #########  1. pre interactive sampling  #########
-        click_idx, click_time_idx = self.pre_interactive_sampling(
-            pcd_features=pcd_features,
-            aux=aux,
-            coordinates=coordinates,
-            raw_coords=raw_coords,
-            batch_indicators=batch_indicators,
-            pos_encodings_pcd=pos_encodings_pcd,
-            labels=labels,
-            click_idx=click_idx,
-            click_time_idx=click_time_idx,
-            scan_numbers=data.F[:, 0],
-            rank_strategy=self.rank_error_strategy,
-            initial_strategy=self.initial_clicking_strategy,
-            refinement_strategy=self.refinement_clicking_strategy,
-        )
+        if (
+            self.config.general.get("supervision") == "geometry_pseudo"
+            and self.config.interactions.get("fast_pseudo_prompt_sampling", False)
+        ):
+            click_idx, click_time_idx = self.sample_pseudo_clicks(
+                labels,
+                raw_coords,
+                batch_indicators,
+            )
+        else:
+            click_time_idx = copy.deepcopy(click_idx)
+            click_idx, click_time_idx = self.pre_interactive_sampling(
+                pcd_features=pcd_features,
+                aux=aux,
+                coordinates=coordinates,
+                raw_coords=raw_coords,
+                batch_indicators=batch_indicators,
+                pos_encodings_pcd=pos_encodings_pcd,
+                labels=labels,
+                click_idx=click_idx,
+                click_time_idx=click_time_idx,
+                scan_numbers=data.F[:, 0],
+                rank_strategy=self.rank_error_strategy,
+                initial_strategy=self.initial_clicking_strategy,
+                refinement_strategy=self.refinement_clicking_strategy,
+            )
         self.interactive4d.train()
 
         #########  2. real forward pass  #########
@@ -435,6 +524,7 @@ class ObjectSegmentation(pl.LightningModule):
         ###### interactive evaluation ######
         data = ME.SparseTensor(coordinates=coords, features=feats, device=self.device)
         pcd_features, aux, coordinates, pos_encodings_pcd = self.interactive4d.forward_backbone(data, raw_coordinates=raw_coords)
+        self.update_growsp_semantic_confusion(pcd_features, labels, obj2label)
 
         iou_targets = self.config.general.iou_targets
         if iou_targets[-1] != 9999:
@@ -700,7 +790,12 @@ class ObjectSegmentation(pl.LightningModule):
                 start_index = end_index
 
         # logging visualization into wandb
-        if self.config.logging.get("use_wandb", True) and (self.config.logging.visualization_frequency is not None) and (batch_idx % self.config.logging.visualization_frequency == 0):
+        if (
+            self.global_rank == 0
+            and self.config.logging.get("use_wandb", True)
+            and self.config.logging.visualization_frequency is not None
+            and batch_idx % self.config.logging.visualization_frequency == 0
+        ):
             # choose a random scene to visualize from the batch
             chosen_scene_idx = random.randint(0, batch_size - 1)
             scene_name = scene_names[chosen_scene_idx][0]
@@ -718,7 +813,62 @@ class ObjectSegmentation(pl.LightningModule):
             wandb.log({f"point_scene/prediction_{scene_name}_full_sample_iou_{sample_iou:.2f}": pred_full_scene})
             wandb.log({f"point_scene/prediction_{scene_name}_quantized_iou_{general_miou:.2f}": pred_scene})
 
+    def update_growsp_semantic_confusion(self, pcd_features, labels, obj2label):
+        semantic_predictions = self.interactive4d.predict_growsp_semantics(pcd_features)
+        if semantic_predictions is None:
+            return
+        semantic_classes = self.growsp_semantic_confusion.shape[0]
+        for sample_labels, sample_predictions, sample_obj2label in zip(
+            labels,
+            semantic_predictions,
+            obj2label,
+        ):
+            semantic_targets = torch.full_like(sample_labels, -1)
+            for obj_id, panoptic_label in sample_obj2label.items():
+                semantic_id = (int(panoptic_label) & 0xFFFF) - 1
+                if 0 <= semantic_id < semantic_classes:
+                    semantic_targets[sample_labels == int(obj_id)] = semantic_id
+            valid = semantic_targets >= 0
+            if not valid.any():
+                continue
+            bins = semantic_classes * semantic_targets[valid].long() + sample_predictions[valid].long()
+            self.growsp_semantic_confusion += torch.bincount(
+                bins,
+                minlength=semantic_classes * semantic_classes,
+            ).reshape(semantic_classes, semantic_classes)
+
+    def log_growsp_semantic_metrics(self):
+        confusion = self.growsp_semantic_confusion.clone()
+        if torch.distributed.is_available() and torch.distributed.is_initialized():
+            torch.distributed.all_reduce(confusion)
+        self.growsp_semantic_confusion.zero_()
+        if confusion.sum() == 0:
+            return
+
+        confusion_float = confusion.float()
+        cost = confusion_float.max() - confusion_float
+        _, matched_columns = linear_sum_assignment(cost.cpu().numpy())
+        matched = confusion_float[:, torch.as_tensor(matched_columns, device=confusion.device)]
+        true_positive = matched.diag()
+        false_positive = matched.sum(dim=0) - true_positive
+        false_negative = matched.sum(dim=1) - true_positive
+        class_iou = true_positive / (true_positive + false_positive + false_negative).clamp_min(1)
+        mean_iou = class_iou.mean()
+        overall_accuracy = true_positive.sum() / matched.sum().clamp_min(1)
+        self.log(
+            "validation/backbone_semantic_mIoU",
+            mean_iou,
+            prog_bar=True,
+            sync_dist=False,
+        )
+        self.log(
+            "validation/backbone_semantic_oAcc",
+            overall_accuracy,
+            sync_dist=False,
+        )
+
     def on_validation_epoch_end(self):
+        self.log_growsp_semantic_metrics()
         if torch.distributed.is_available() and torch.distributed.is_initialized():
             torch.distributed.barrier()
         if self.global_rank == 0:
@@ -907,6 +1057,99 @@ class ObjectSegmentation(pl.LightningModule):
         if torch.distributed.is_available() and torch.distributed.is_initialized():
             torch.distributed.barrier()
 
+    def refine_geometry_pseudo_with_growsp(self, labels, semantic_predictions):
+        refined_labels = []
+        refined_clicks = []
+        refined_obj2label = []
+        min_points = int(self.config.interactions.get("pseudo_min_points", 20))
+        max_objects = int(self.config.interactions.get("pseudo_max_objects", 32))
+
+        for sample_labels, sample_semantics in zip(labels, semantic_predictions):
+            candidates = []
+            for geometry_id in sample_labels.unique():
+                geometry_id = int(geometry_id.item())
+                if geometry_id == 0:
+                    continue
+                geometry_mask = sample_labels == geometry_id
+                for semantic_id in sample_semantics[geometry_mask].unique():
+                    pair_mask = geometry_mask & (sample_semantics == semantic_id)
+                    point_count = int(pair_mask.sum().item())
+                    if point_count >= min_points:
+                        candidates.append((point_count, pair_mask))
+
+            if not candidates:
+                refined_labels.append(sample_labels)
+                object_ids = [int(value.item()) for value in sample_labels.unique() if int(value.item()) != 0]
+                refined_clicks.append(
+                    {"0": [], **{str(obj_id): [] for obj_id in object_ids}}
+                )
+                refined_obj2label.append({str(obj_id): 0 for obj_id in object_ids})
+                continue
+
+            candidates.sort(key=lambda item: item[0], reverse=True)
+            sample_refined = torch.zeros_like(sample_labels)
+            sample_clicks = {"0": []}
+            sample_obj2label = {}
+            for obj_id, (_, pair_mask) in enumerate(candidates[:max_objects], start=1):
+                sample_refined[pair_mask] = obj_id
+                sample_clicks[str(obj_id)] = []
+                sample_obj2label[str(obj_id)] = 0
+            refined_labels.append(sample_refined)
+            refined_clicks.append(sample_clicks)
+            refined_obj2label.append(sample_obj2label)
+
+        return refined_labels, refined_clicks, refined_obj2label
+
+    def sample_pseudo_clicks(self, labels, raw_coords, batch_indicators):
+        max_rounds = int(
+            self.config.general.get(
+                "training_max_num_clicks",
+                self.config.general.max_num_clicks,
+            )
+        )
+        prompt_rounds = random.randint(1, max(1, max_rounds))
+        click_indices = []
+        click_times = []
+
+        for sample_idx, sample_labels in enumerate(labels):
+            sample_coords = raw_coords[batch_indicators == sample_idx]
+            sample_clicks = {"0": []}
+            sample_times = {"0": []}
+            object_ids = [
+                int(value.item())
+                for value in sample_labels.unique()
+                if int(value.item()) != 0
+            ]
+            for obj_id in object_ids:
+                object_indices = torch.nonzero(
+                    sample_labels == obj_id,
+                    as_tuple=False,
+                ).flatten()
+                object_coords = sample_coords[object_indices]
+                centroid = object_coords.mean(dim=0)
+                first_local = ((object_coords - centroid) ** 2).sum(dim=1).argmin()
+                selected_local = [int(first_local.item())]
+
+                for _ in range(1, prompt_rounds):
+                    selected_coords = object_coords[
+                        torch.as_tensor(selected_local, device=object_coords.device)
+                    ]
+                    min_distances = torch.cdist(
+                        object_coords,
+                        selected_coords,
+                    ).min(dim=1).values
+                    selected_local.append(int(min_distances.argmax().item()))
+
+                sample_clicks[str(obj_id)] = [
+                    int(object_indices[local_idx].item())
+                    for local_idx in selected_local
+                ]
+                sample_times[str(obj_id)] = list(range(prompt_rounds))
+            click_indices.append(sample_clicks)
+            click_times.append(sample_times)
+
+        return click_indices, click_times
+
     def pre_interactive_sampling(
         self,
         pcd_features,
@@ -1053,6 +1296,13 @@ class ObjectSegmentation(pl.LightningModule):
             sample_raw_coords = raw_coords[sample_mask]
             sample_labels = labels[sample_idx]
             sample_obj2label = obj2label[sample_idx] if obj2label is not None else None
+            sample_modes = modes
+            if (
+                self.training
+                and self.config.interactions.get("mode_sampling") == "balanced_single_or_unified"
+                and random.random() >= float(self.config.interactions.get("unified_probability", 0.25))
+            ):
+                sample_modes = {random.choice(sorted(modes))}
             interactions.append(
                 self.build_sample_interactions(
                     sample_raw_coords=sample_raw_coords,
@@ -1060,7 +1310,7 @@ class ObjectSegmentation(pl.LightningModule):
                     sample_click_idx=click_idx[sample_idx],
                     sample_click_time_idx=click_time_idx[sample_idx],
                     sample_obj2label=sample_obj2label,
-                    modes=modes,
+                    modes=sample_modes,
                     max_box_points=max_box_points,
                 )
             )

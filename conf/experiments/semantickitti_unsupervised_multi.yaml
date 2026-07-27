@@ -1,22 +1,33 @@
 general:
   dataset: semantickitti
   supervision: geometry_pseudo
-  init_from_ckpt: null
-  training_max_num_clicks: 3
+  init_from_ckpt: saved/SemanticKITTI-unsupervised-multi-full-run/last.ckpt
+  training_max_num_clicks: 5
 
 modes:
   train:
     general:
-      experiment_name: now-SemanticKITTI-unsupervised-multi
+      experiment_name: now-SemanticKITTI-unsupervised-growsp-v2
+    trainer:
+      num_devices: 2
   validate:
     general:
-      experiment_name: now-SemanticKITTI-unsupervised-multi-eval
+      experiment_name: now-SemanticKITTI-unsupervised-growsp-v2-eval
+    trainer:
+      num_devices: 2
+
+logging:
+  use_wandb: true
+  entity: njucuimo
+  project_name: MIS-SemanticKITTI
 
 trainer:
-  num_devices: 1
+  num_devices: 2
   num_nodes: 1
-  max_epochs: 30
-  check_val_every_n_epoch: 50
+  max_epochs: 6
+  check_val_every_n_epoch: 1
+  precision: 32
+  find_unused_parameters: true
   checkpoint_every_n_epochs: 1
   checkpoint_save_top_k: 1
   limit_train_batches: null
@@ -30,7 +41,7 @@ data:
     center_coordinates: true
     window_overlap: 0
     train_frame_stride: 1
-    validation_frame_stride: 1
+    validation_frame_stride: 8
     geometry_pseudo:
       num_rows: 64
       num_cols: 2048
@@ -44,20 +55,33 @@ data:
     num_workers: 8
     batch_size: 1
     test_batch_size: 1
-    voxel_size: 0.1
+    voxel_size: 0.15
 
 optimizer:
-  lr: 0.0002
+  lr: 0.0001
 
 model:
-  growsp_backbone_ckpt: /home/magic/magic/cm/codex/GrowSP/ckpt/S3DIS/ckpts/model_1270_checkpoint.pth
-  adapt_growsp_input: true
+  backbone_type: growsp_fpn18
+  freeze_backbone: true
+  growsp_backbone_ckpt: /home/magic/magic/cm/codex/GrowSP/ckpt/SemanticKITTI/baseline/ckpts/model_370_checkpoint.pth
+  growsp_classifier_ckpt: /home/magic/magic/cm/codex/GrowSP/ckpt/SemanticKITTI/baseline/ckpts/cls_370_checkpoint.pth
+  growsp_semantic_classes: 19
+  adapt_growsp_input: false
+  affinity_prior_scale: 8.0
+  affinity_prior_threshold: 0.5
+  decoder_residual_scale: 0.25
 
 interactions:
   enabled: true
   modes: [click, line, box, text]
   max_box_points: 64
-  mode_dropout: 0.35
+  mode_dropout: 0.0
+  mode_sampling: balanced_single_or_unified
+  unified_probability: 0.25
+  fast_pseudo_prompt_sampling: true
+  refine_pseudo_with_growsp: true
+  pseudo_min_points: 20
+  pseudo_max_objects: 32
 
 text_encoder:
   backend: hf_clip
