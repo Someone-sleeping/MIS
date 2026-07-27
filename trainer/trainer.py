@@ -472,6 +472,14 @@ class ObjectSegmentation(pl.LightningModule):
         loss_dict_reduced = utils.reduce_dict(loss_dict)
         loss_dict_reduced_scaled = {k: v * weight_dict[k] for k, v in loss_dict_reduced.items() if k in weight_dict}
         losses_reduced_scaled = sum(loss_dict_reduced_scaled.values())
+        for loss_name, loss_value in loss_dict_reduced.items():
+            self.log(
+                f"trainer/{loss_name}",
+                loss_value,
+                on_step=True,
+                on_epoch=True,
+                batch_size=int(batch_size),
+            )
 
         loss_value = losses_reduced_scaled.item()
         if not math.isfinite(loss_value):
