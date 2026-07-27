@@ -65,8 +65,16 @@ def load_calibration(path):
             key, values = line.split(":", maxsplit=1)
             matrices[key] = np.fromstring(values, sep=" ", dtype=np.float64)
 
+    transform_values = matrices.get("Tr", matrices.get("Tr_velo_to_cam"))
+    if transform_values is None:
+        raise KeyError(
+            f"Missing LiDAR-to-camera transform in {path}. "
+            "Install the official KITTI odometry calibration files "
+            "(data_odometry_calib.zip)."
+        )
+
     transform = np.eye(4, dtype=np.float64)
-    transform[:3, :4] = matrices["Tr"].reshape(3, 4)
+    transform[:3, :4] = transform_values.reshape(3, 4)
     projections = {}
     for camera_name in ("P2", "P3"):
         projections[camera_name] = matrices[camera_name].reshape(3, 4) @ transform
