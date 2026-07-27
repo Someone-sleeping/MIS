@@ -142,6 +142,8 @@ class SemanticKittiDataset(Dataset):
                 num_obj_in_scene.append(len(np.unique(labels)) - int(np.any(labels == 0)))
                 clip_object_features_list.append(
                     self.load_clip_object_features(scan["filepath"])
+                    if "train" in self.mode
+                    else None
                 )
             elif "test" in self.mode:
                 labels = np.zeros_like(features).astype(np.int64)
