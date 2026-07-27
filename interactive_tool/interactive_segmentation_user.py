@@ -32,9 +32,20 @@ class UserInteractiveSegmentationModel(abc.ABC):
             sweep_size=self.config.data.datasets.sweep,
             text_encoder_backend=config.text_encoder.get("backend", "hash_ngram"),
             text_encoder_model_name_or_path=config.text_encoder.get("model_name_or_path", None),
+            text_encoder_aligned_projection_path=config.text_encoder.get(
+                "aligned_projection_path", None
+            ),
             freeze_text_encoder=config.text_encoder.get("freeze", False),
             text_encoder_vocab_size=config.text_encoder.get("vocab_size", 8192),
             text_encoder_dim=config.text_encoder.get("embedding_dim", 256),
+            backbone_type=config.model.get("backbone_type", "interactive4d_unet"),
+            freeze_backbone=config.model.get("freeze_backbone", False),
+            affinity_prior_scale=config.model.get("affinity_prior_scale", 0.0),
+            affinity_prior_threshold=config.model.get("affinity_prior_threshold", 0.5),
+            decoder_residual_scale=config.model.get("decoder_residual_scale", 1.0),
+            clip_embedding_dim=config.model.get("clip_embedding_dim", 512),
+            text_affinity_scale=config.model.get("text_affinity_scale", 0.0),
+            text_affinity_threshold=config.model.get("text_affinity_threshold", 0.2),
         )
         self.model.to(device)
         self.model.eval()

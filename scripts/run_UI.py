@@ -24,8 +24,8 @@ def main(config: DictConfig):
 
 
 if __name__ == "__main__":
-    config = OmegaConf.load("conf/config.yaml")
     parser = argparse.ArgumentParser(description="Override config parameters.")
+    parser.add_argument("--config", type=str, default=None, help="merge an experiment config on top of conf/config.yaml")
     parser.add_argument("--user_name", type=str, default="user_00")
     parser.add_argument("--point_type", type=str, default="pointcloud", help="choose between 'mesh' and 'pointcloud'. If not given, the type will be determined automatically")
     parser.add_argument("--dataset_scenes", type=str, default="", help="specify the path to the preprocessed scenes directory")
@@ -33,8 +33,13 @@ if __name__ == "__main__":
     parser.add_argument("--voxel_size", type=float, default=None, help="override voxel size for interactive inference")
     args = parser.parse_args()
 
+    config = OmegaConf.load("conf/config.yaml")
+    if args.config:
+        config = OmegaConf.merge(config, OmegaConf.load(args.config))
+
     if args.weights:
         config.general.ckpt_path = args.weights
+        config.general.init_from_ckpt = None
     if args.voxel_size is not None:
         config.data.dataloader.voxel_size = args.voxel_size
     if args.dataset_scenes:
