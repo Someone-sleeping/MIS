@@ -46,6 +46,7 @@ class Interactive4D(nn.Module):
         clip_embedding_dim=512,
         text_affinity_scale=0.0,
         text_affinity_threshold=0.2,
+        clip_prompt_templates=None,
     ):
         super().__init__()
 
@@ -92,6 +93,10 @@ class Interactive4D(nn.Module):
         self.affinity_prior_threshold = float(affinity_prior_threshold)
         self.text_affinity_scale = float(text_affinity_scale)
         self.text_affinity_threshold = float(text_affinity_threshold)
+        self.clip_prompt_templates = list(
+            clip_prompt_templates
+            or ["{text}", "a photo of a {text}", "a photo of the {text}"]
+        )
         self.decoder_residual_scale = float(decoder_residual_scale)
         self.register_buffer("growsp_semantic_centroids", torch.empty(0, hidden_dim), persistent=False)
 
@@ -477,10 +482,15 @@ class Interactive4D(nn.Module):
         return F.normalize(self.point_clip_projection(point_features), dim=-1)
 
     def encode_clip_texts(self, texts, device=None):
-        return self.text_encoder.normalized_clip(
-            texts,
-            device=device,
-        )
+        prompt_groups = [
+            [template.format(text=text) for template in self.clip_prompt_templates]
+            for text in texts
+        ]
+        flat_prompts = [prompt for group in prompt_groups for prompt in group]
+        flat_features = self.text_encoder.normalized_clip(flat_prompts, device=device)
+        group_size = len(self.clip_prompt_templates)
+        grouped = flat_features.reshape(len(prompt_groups), group_size, -1).mean(dim=1)
+        return F.normalize(grouped, dim=-1)
 
     def _legacy_clicks_to_interactions(self, click_idx_sample, click_time_idx_sample):
         interactions = {}

@@ -46,6 +46,7 @@ class UserInteractiveSegmentationModel(abc.ABC):
             clip_embedding_dim=config.model.get("clip_embedding_dim", 512),
             text_affinity_scale=config.model.get("text_affinity_scale", 0.0),
             text_affinity_threshold=config.model.get("text_affinity_threshold", 0.2),
+            clip_prompt_templates=config.text_encoder.get("clip_prompt_templates", None),
         )
         self.model.to(device)
         self.model.eval()

@@ -92,6 +92,10 @@ text_encoder:
   model_name_or_path: pretrained/hf/openai_clip-vit-base-patch32-text
   aligned_projection_path: pretrained/hf/openai_clip-vit-base-patch32/text_projection.pt
   freeze: true
+  clip_prompt_templates:
+    - "{text}"
+    - "a photo of a {text}"
+    - "a photo of the {text}"
 
 loss:
   text_alignment_coef: 0.0
