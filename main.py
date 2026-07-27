@@ -48,9 +48,10 @@ def setup_loggers(cfg: DictConfig):
                 entity=cfg.logging.entity,
             )
         )
-    else:
-        loggers.append(CSVLogger(save_dir=cfg.logging.save_dir, name="csv"))
-    loggers[-1].log_hyperparams(flatten_dict(OmegaConf.to_container(cfg, resolve=True)))
+    loggers.append(CSVLogger(save_dir=cfg.logging.save_dir, name="csv"))
+    hyperparameters = flatten_dict(OmegaConf.to_container(cfg, resolve=True))
+    for logger in loggers:
+        logger.log_hyperparams(hyperparameters)
 
     return loggers
 
