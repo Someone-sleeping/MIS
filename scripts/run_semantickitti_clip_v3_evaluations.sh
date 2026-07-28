@@ -27,6 +27,7 @@ evaluate_mode() {
   while (( attempt <= max_attempts )); do
     echo "[$(date --iso-8601=seconds)] ${mode}: attempt ${attempt} on GPU ${gpu}" | tee -a "$log_file"
     if CUDA_VISIBLE_DEVICES="$gpu" INTER4D_RUN_NAME="$run_name" \
+      PYTORCH_CUDA_ALLOC_CONF="max_split_size_mb:128,garbage_collection_threshold:0.8" \
       TOKENIZERS_PARALLELISM=false \
       conda run --no-capture-output -n cm_inter4d python main.py \
         --config conf/experiments/semantickitti_unsupervised_clip_multi.yaml \

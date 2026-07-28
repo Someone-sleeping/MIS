@@ -542,6 +542,19 @@ class ObjectSegmentation(pl.LightningModule):
         unique_maps = target["unique_maps"]
         batch_indicators, batch_size = coords[:, 0], coords[:, 0].max() + 1
 
+        cache_interval = int(
+            self.config.get("evaluation", {}).get(
+                "cuda_empty_cache_interval",
+                0,
+            )
+        )
+        if (
+            cache_interval > 0
+            and batch_idx % cache_interval == 0
+            and torch.cuda.is_available()
+        ):
+            torch.cuda.empty_cache()
+
         self.log("scene_size/number_of_points_validation", float(data["number_of_points"]), on_step=True, batch_size=batch_size)
         self.log("scene_size/number_of_voxels_validation", float(data["number_of_voxels"]), prog_bar=True, on_step=True, batch_size=batch_size)
 
