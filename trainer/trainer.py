@@ -141,6 +141,23 @@ class ObjectSegmentation(pl.LightningModule):
         self.save_hyperparameters()
         self.initialize_growsp_backbone()
         self.initialize_from_checkpoint()
+        self.configure_clip_distillation_only()
+
+    def configure_clip_distillation_only(self):
+        if not self.config.model.get("clip_distillation_only", False):
+            return
+        if self.config.loss.get("clip_distillation_coef", 0.0) <= 0:
+            raise ValueError("clip_distillation_only requires a positive clip_distillation_coef")
+        for parameter in self.interactive4d.parameters():
+            parameter.requires_grad = False
+        for parameter in self.interactive4d.point_clip_projection.parameters():
+            parameter.requires_grad = True
+        trainable = sum(
+            parameter.numel()
+            for parameter in self.interactive4d.parameters()
+            if parameter.requires_grad
+        )
+        print(f"CLIP distillation-only training: trainable_parameters={trainable}")
 
     def initialize_growsp_backbone(self):
         ckpt_path = self.config.get("model", {}).get("growsp_backbone_ckpt", None)

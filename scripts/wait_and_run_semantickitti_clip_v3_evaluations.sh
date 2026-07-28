@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-checkpoint="saved/semantickitti-unsup-clip-v3-20260728/last.ckpt"
+checkpoint="saved/semantickitti-unsup-clip-v3-cliponly-20260728/last.ckpt"
 pipeline_session="${CLIP_PIPELINE_SESSION:-sk_rgb_clip_pipeline}"
 log_file="outputs/semantickitti/clip_v3_evaluation_pipeline.log"
 

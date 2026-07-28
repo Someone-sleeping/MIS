@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-checkpoint="${1:-saved/semantickitti-unsup-clip-v3-20260728/last.ckpt}"
-run_prefix="${INTER4D_EVAL_PREFIX:-semantickitti-unsup-clip-v3-20260728}"
+checkpoint="${1:-saved/semantickitti-unsup-clip-v3-cliponly-20260728/last.ckpt}"
+run_prefix="${INTER4D_EVAL_PREFIX:-semantickitti-unsup-clip-v3-cliponly-20260728}"
 max_attempts="${EVAL_MAX_ATTEMPTS:-3}"
 log_dir="outputs/semantickitti/clip_v3_evaluations"
 mkdir -p "$log_dir"

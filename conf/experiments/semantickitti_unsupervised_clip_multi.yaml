@@ -72,6 +72,7 @@ model:
   affinity_prior_threshold: 0.5
   decoder_residual_scale: 0.25
   clip_embedding_dim: 512
+  clip_distillation_only: true
   text_affinity_scale: 20.0
   text_affinity_threshold: 0.2
 
