@@ -107,4 +107,4 @@ loss:
 
 evaluation:
   parallel_prompt_rounds: true
-  cuda_empty_cache_interval: 100
+  cuda_empty_cache_interval: 1

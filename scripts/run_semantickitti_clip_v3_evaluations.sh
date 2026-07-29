@@ -61,6 +61,11 @@ evaluate_mode() {
   return 1
 }
 
+if [[ -n "${EVAL_ONLY_MODE:-}" ]]; then
+  evaluate_mode "$EVAL_ONLY_MODE" "${EVAL_GPU:-0}"
+  exit 0
+fi
+
 evaluate_mode click 0 &
 pid_click=$!
 evaluate_mode line 1 &
