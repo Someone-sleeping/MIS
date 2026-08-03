@@ -564,6 +564,15 @@ class ObjectSegmentation(pl.LightningModule):
         self.mIoU_per_class_metric.reset()
         self.losses_metric.reset()
 
+    def on_train_batch_end(self, outputs, batch, batch_idx):
+        interval = int(self.config.trainer.get("cuda_empty_cache_interval", 0))
+        if (
+            interval > 0
+            and torch.cuda.is_available()
+            and (batch_idx + 1) % interval == 0
+        ):
+            torch.cuda.empty_cache()
+
     def validation_step(self, batch, batch_idx):
         data, target = batch
         scene_names, coords, raw_coords, full_raw_coords, feats = data["scene_names"], data["coordinates"], data["raw_coordinates"], data["full_coordinates"], data["features"]

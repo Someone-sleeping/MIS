@@ -30,6 +30,7 @@ trainer:
   find_unused_parameters: true
   checkpoint_every_n_epochs: 1
   checkpoint_save_top_k: -1
+  cuda_empty_cache_interval: 100
   limit_train_batches: null
   limit_val_batches: null
   num_sanity_val_steps: 0
