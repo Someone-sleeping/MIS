@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-run_name="${INTER4D_RUN_NAME:-semantickitti-unsup-openvocab-v4-20260803}"
+run_name="${INTER4D_RUN_NAME:-semantickitti-unsup-openvocab-v4-stable-20260803}"
 gpu="${INTER4D_GPU:-1}"
 log_dir="outputs/semantickitti/openvocab_v4"
 mkdir -p "$log_dir"
