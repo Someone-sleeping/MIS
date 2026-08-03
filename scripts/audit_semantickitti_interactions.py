@@ -55,6 +55,8 @@ def main():
         raise RuntimeError("The initial box does not pool exactly the scene points inside its volume.")
     if 4 in by_mode["box"][1]["indices"]:
         raise RuntimeError("The local correction box retained an unrelated clutter point.")
+    if [token["seed_index"] for token in by_mode["box"]] != [0, 1]:
+        raise RuntimeError("Box interactions lost their user-selected seed points.")
     if [token["anchor"] for token in by_mode["text"]] != [[0.0, 0.0, 0.0], [2.0, 2.0, 2.0]]:
         raise RuntimeError("Text interactions are not grounded at their corresponding prompt locations.")
     if any(token["text"] != "car" for token in by_mode["text"]):

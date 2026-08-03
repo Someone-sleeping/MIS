@@ -1,20 +1,20 @@
 general:
   dataset: semantickitti
   supervision: geometry_pseudo
-  init_from_ckpt: saved/semantickitti-unsup-growsp-v2-20260727/last.ckpt
+  init_from_ckpt: saved/semantickitti-unsup-clip-v3-cliponly-20260728/last.ckpt
   training_max_num_clicks: 5
 
 modes:
   train:
     general:
-      experiment_name: now-SemanticKITTI-unsupervised-clip-v3
+      experiment_name: now-SemanticKITTI-unsupervised-openvocab-v4
     trainer:
-      num_devices: 2
+      num_devices: 1
   validate:
     general:
-      experiment_name: now-SemanticKITTI-unsupervised-clip-v3-eval
+      experiment_name: now-SemanticKITTI-unsupervised-openvocab-v4-eval
     trainer:
-      num_devices: 2
+      num_devices: 1
 
 logging:
   use_wandb: true
@@ -22,10 +22,10 @@ logging:
   project_name: MIS-SemanticKITTI
 
 trainer:
-  num_devices: 2
+  num_devices: 1
   num_nodes: 1
-  max_epochs: 3
-  check_val_every_n_epoch: 1
+  max_epochs: 5
+  check_val_every_n_epoch: 5
   precision: 32
   find_unused_parameters: true
   checkpoint_every_n_epochs: 1
@@ -54,7 +54,7 @@ data:
       max_objects: 32
   dataloader:
     num_workers: 8
-    batch_size: 1
+    batch_size: 2
     test_batch_size: 1
     voxel_size: 0.15
 
@@ -73,8 +73,10 @@ model:
   decoder_residual_scale: 0.25
   clip_embedding_dim: 512
   clip_distillation_only: true
-  text_affinity_scale: 20.0
+  text_affinity_scale: 2.0
   text_affinity_threshold: 0.2
+  text_anchor_neighbors: 1
+  box_seed_neighbors: 16
 
 interactions:
   enabled: true

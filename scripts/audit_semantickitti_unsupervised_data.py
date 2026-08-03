@@ -38,6 +38,11 @@ def parse_args():
         "--training-log",
         default="outputs/semantickitti/unsupervised_train.log",
     )
+    parser.add_argument(
+        "--data-only",
+        action="store_true",
+        help="Audit training samples and prompt provenance without requiring completed run artifacts.",
+    )
     return parser.parse_args()
 
 
@@ -139,8 +144,17 @@ def representative_indices(length, count):
 
 def main():
     args = parse_args()
-    validation_isolation = audit_training_validation_isolation(
-        args.experiment_dir, args.training_log
+    validation_isolation = (
+        {
+            "training_artifact_audit": "not_requested",
+            "training_validation_metric_fields": [],
+            "training_validation_metric_records": 0,
+            "training_validation_log_markers": 0,
+        }
+        if args.data_only
+        else audit_training_validation_isolation(
+            args.experiment_dir, args.training_log
+        )
     )
     dataset = SemanticKittiDataset(
         data_dir=args.data_dir,

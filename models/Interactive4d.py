@@ -46,6 +46,8 @@ class Interactive4D(nn.Module):
         clip_embedding_dim=512,
         text_affinity_scale=0.0,
         text_affinity_threshold=0.2,
+        text_anchor_neighbors=16,
+        box_seed_neighbors=16,
         clip_prompt_templates=None,
     ):
         super().__init__()
@@ -93,6 +95,8 @@ class Interactive4D(nn.Module):
         self.affinity_prior_threshold = float(affinity_prior_threshold)
         self.text_affinity_scale = float(text_affinity_scale)
         self.text_affinity_threshold = float(text_affinity_threshold)
+        self.text_anchor_neighbors = int(text_anchor_neighbors)
+        self.box_seed_neighbors = int(box_seed_neighbors)
         self.clip_prompt_templates = list(
             clip_prompt_templates
             or ["{text}", "a photo of a {text}", "a photo of the {text}"]
@@ -387,7 +391,11 @@ class Interactive4D(nn.Module):
         object_ids = sorted(int(obj_id) for obj_id in interactions_sample if int(obj_id) != 0)
         for obj_id in object_ids:
             token_logits = []
-            for token in interactions_sample.get(str(obj_id), []):
+            object_tokens = interactions_sample.get(str(obj_id), [])
+            box_token_count = sum(
+                token.get("type") == "box" for token in object_tokens
+            )
+            for token in object_tokens:
                 if (
                     token.get("type") == "text"
                     and token.get("text")
@@ -402,10 +410,33 @@ class Interactive4D(nn.Module):
                         [token["text"]],
                         device=sample_features.device,
                     )
-                    similarities = normalized_clip_features @ text_features[0]
+                    semantic_similarities = normalized_clip_features @ text_features[0]
+                    anchor = torch.as_tensor(
+                        token.get("anchor", [0.0, 0.0, 0.0]),
+                        dtype=sample_coords.dtype,
+                        device=sample_coords.device,
+                    )
+                    anchor_distances = ((sample_coords - anchor) ** 2).sum(dim=1)
+                    neighbor_count = min(
+                        max(1, self.text_anchor_neighbors),
+                        sample_features.shape[0],
+                    )
+                    anchor_indices = torch.topk(
+                        anchor_distances,
+                        k=neighbor_count,
+                        largest=False,
+                    ).indices
+                    anchor_prototype = F.normalize(
+                        sample_features[anchor_indices].mean(dim=0),
+                        dim=0,
+                    )
+                    spatial_logits = self.affinity_prior_scale * (
+                        normalized_features @ anchor_prototype
+                        - self.affinity_prior_threshold
+                    )
+                    semantic_residual = semantic_similarities - semantic_similarities.mean()
                     token_logits.append(
-                        self.text_affinity_scale
-                        * (similarities - self.text_affinity_threshold)
+                        spatial_logits + self.text_affinity_scale * semantic_residual
                     )
                     continue
 
@@ -413,6 +444,28 @@ class Interactive4D(nn.Module):
                 if indices:
                     index_tensor = torch.as_tensor(indices, dtype=torch.long, device=sample_features.device)
                     index_tensor = index_tensor.clamp(0, sample_features.shape[0] - 1)
+                    if (
+                        token.get("type") == "box"
+                        and "seed_index" in token
+                        and self.box_seed_neighbors > 0
+                        and box_token_count == 1
+                    ):
+                        seed_index = max(
+                            0,
+                            min(int(token["seed_index"]), sample_features.shape[0] - 1),
+                        )
+                        seed_coord = sample_coords[seed_index]
+                        seed_distances = ((sample_coords[index_tensor] - seed_coord) ** 2).sum(dim=1)
+                        neighbor_count = min(
+                            self.box_seed_neighbors,
+                            index_tensor.numel(),
+                        )
+                        nearest = torch.topk(
+                            seed_distances,
+                            k=neighbor_count,
+                            largest=False,
+                        ).indices
+                        index_tensor = index_tensor[nearest]
                 elif "anchor" in token:
                     anchor = torch.as_tensor(
                         token["anchor"],

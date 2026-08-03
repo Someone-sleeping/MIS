@@ -66,6 +66,8 @@ class ObjectSegmentation(pl.LightningModule):
             clip_embedding_dim=config.model.get("clip_embedding_dim", 512),
             text_affinity_scale=config.model.get("text_affinity_scale", 0.0),
             text_affinity_threshold=config.model.get("text_affinity_threshold", 0.2),
+            text_anchor_neighbors=config.model.get("text_anchor_neighbors", 16),
+            box_seed_neighbors=config.model.get("box_seed_neighbors", 16),
             clip_prompt_templates=config.text_encoder.get("clip_prompt_templates", None),
         )
 
@@ -427,6 +429,34 @@ class ObjectSegmentation(pl.LightningModule):
         data = ME.SparseTensor(coordinates=coords, features=feats, device=self.device)
         pcd_features, aux, coordinates, pos_encodings_pcd = self.interactive4d.forward_backbone(data, raw_coordinates=raw_coords)
 
+        if self.config.model.get("clip_distillation_only", False):
+            clip_loss = self.clip_distillation_loss(
+                pcd_features,
+                geometry_labels,
+                clip_object_features,
+            )
+            if clip_loss is None:
+                return None
+            weighted_clip_loss = (
+                float(self.config.loss.clip_distillation_coef) * clip_loss
+            )
+            self.log(
+                "trainer/loss_clip_distillation",
+                clip_loss,
+                on_step=True,
+                on_epoch=True,
+                batch_size=int(batch_size),
+            )
+            self.log(
+                "trainer/loss",
+                weighted_clip_loss,
+                prog_bar=True,
+                on_step=True,
+                on_epoch=True,
+                batch_size=int(batch_size),
+            )
+            return weighted_clip_loss
+
         semantic_predictions = self.interactive4d.predict_growsp_semantics(pcd_features)
         if (
             semantic_predictions is not None
@@ -519,6 +549,8 @@ class ObjectSegmentation(pl.LightningModule):
         return losses
 
     def on_train_epoch_end(self):
+        if self.config.model.get("clip_distillation_only", False):
+            return
         miou_epoch = self.mIoU_metric.compute()
         miou_per_class_epoch = self.mIoU_per_class_metric.compute()
         losses_epoch = self.losses_metric.compute()
@@ -1579,6 +1611,7 @@ class ObjectSegmentation(pl.LightningModule):
                             {
                                 "type": "box",
                                 "indices": [int(i) for i in box_indices.detach().cpu().tolist()],
+                                "seed_index": int(click_id),
                                 "anchor": [float(v) for v in anchor.detach().cpu().tolist()],
                                 "extent": [float(v) for v in extent.detach().cpu().tolist()],
                                 "time": int(token_time),
