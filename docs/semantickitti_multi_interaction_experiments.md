@@ -1,5 +1,39 @@
 # SemanticKITTI multi-interaction experiments
 
+## Unsupervised open-vocabulary v4 result
+
+The GPU 1 v4 run completed five CLIP-alignment epochs from the frozen
+unsupervised interactive checkpoint. Only the 82,560 parameters in
+`point_clip_projection` were trainable. A post-training comparison of 441
+common checkpoint tensors found exactly four changed projection tensors and no
+changed backbone or interaction-decoder tensor. The final checkpoint is
+`saved/semantickitti-unsup-openvocab-v4-stable-20260803/last.ckpt` (SHA-256
+`38e1646a3831f3c16bd9e58da401b2cba77530b5765882dadf7a2714136b06df`).
+
+All rows below use all 4,071 sequence 08 frames and passed the strict coverage,
+IoU@1-10, and NoC verification. IoU values are percentages.
+
+| Mode | IoU@1 | IoU@2 | IoU@3 | IoU@4 | IoU@5 | IoU@6 | IoU@7 | IoU@8 | IoU@9 | IoU@10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| click | 29.89 | 32.19 | 33.22 | 33.82 | 34.29 | 34.55 | 35.01 | 35.28 | 35.47 | 35.62 |
+| line | 28.25 | 32.55 | 34.63 | 35.70 | 36.33 | 36.80 | 37.24 | 37.59 | 37.88 | 38.12 |
+| box | 30.48 | 34.25 | 35.85 | 36.84 | 37.39 | 37.64 | 37.82 | 37.97 | 38.07 | 38.18 |
+| text | 19.39 | 20.22 | 20.66 | 21.21 | 21.65 | 22.09 | 22.59 | 22.96 | 23.22 | 23.42 |
+| unified | 32.46 | 34.49 | 35.29 | 35.77 | 36.12 | 36.22 | 36.29 | 36.32 | 36.35 | 36.30 |
+
+Compared with the previous text prior, grounded text improves IoU@1 from 6.44
+to 19.39 and IoU@10 from 11.63 to 23.42. The first-box local seed improves box
+IoU@1 from 29.27 to 30.48 while preserving IoU@10 within 0.08 points. Unified
+IoU@1 improves from 30.07 to 32.46, with IoU@10 changing from 36.74 to 36.30.
+The full result and audit notes are in
+`results/semantickitti_openvocab_v4/README.md`.
+
+Launch the final checkpoint on GPU 1 with the rich SemanticKITTI scene:
+
+```bash
+./scripts/run_semantickitti_openvocab_v4_ui_gpu1.sh
+```
+
 All comparisons use sequence 08, one sweep, 0.1 m voxels, batch size 1 per GPU,
 and the same ten-interaction budget. Reported IoU values are fractions internally
 and are converted to percentages only in result tables.
